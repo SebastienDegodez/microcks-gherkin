@@ -1,0 +1,31 @@
+asyncapi: 2.6.0
+info:
+  title: orders
+  version: 1.0.0
+  description: The shop publishes every order it takes.
+servers:
+  broker:
+    url: localhost:9092
+    protocol: kafka
+channels:
+  orders/placed:
+    bindings:
+      kafka: {}
+    subscribe:
+      operationId: orderPlaced
+      message:
+        $ref: '#/components/messages/OrderPlaced'
+components:
+  messages:
+    OrderPlaced:
+      contentType: application/json
+      headers:
+        type: object
+        properties:
+          shop: {type: string}
+      payload:
+        type: object
+        required: [pastry, quantity]
+        properties:
+          pastry: {type: string}
+          quantity: {type: integer}

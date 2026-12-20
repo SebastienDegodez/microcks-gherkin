@@ -13,6 +13,11 @@ Feature: Generate Microcks examples from tagged scenarios
       | catalog-rest |
       | loyalty-rest |
 
+    Examples: events
+      | example         |
+      | oven-websocket  |
+      | orders-kafka    |
+
   Scenario: S2 Columns are named in the business language
     Given the feature file "commandes/commande.feature":
       """
@@ -282,3 +287,53 @@ Feature: Generate Microcks examples from tagged scenarios
       if (header("X-Customer") === "c-2" && field(["pastry"]) === "Eclair") return "order-3";
       return "order-1";
       """
+
+  Scenario Outline: S13 Each event tag names its operation, and the message is the event
+    Given the feature file "oven.feature":
+      """
+      @api({"name":"oven","version":"1.0.0"})
+      Feature: Announce a batch
+
+        <tag> @message({"headers":{"shop":"lille"},"payload":{"pastry":"<pastry>"}})
+        Scenario Outline: The oven announces a batch
+          Given a batch of <pastry> is out
+
+          @example(batch)
+          Examples:
+            | pastry    |
+            | Croissant |
+            | Eclair    |
+      """
+    When the tester generates the examples of the folder
+    Then the example "batch-2" of "<operation>" is:
+      """
+      {"eventMessage":{"headers":{"shop":"lille"},"payload":{"pastry":"Eclair"}}}
+      """
+    And no "oven-metadata.yaml" is generated
+
+    Examples:
+      | tag                       | operation                 |
+      | @send(announceBatch)      | SEND announceBatch        |
+      | @receive(collectBatch)    | RECEIVE collectBatch      |
+      | @subscribe(oven/batches)  | SUBSCRIBE oven/batches    |
+      | @publish(oven/batches)    | PUBLISH oven/batches      |
+
+  Scenario Outline: S14 An event and a request-response are not mixed up
+    Given the feature file "oven.feature":
+      """
+      @api({"name":"oven","version":"1.0.0"})
+      Feature: Announce a batch
+
+        <operation> <tags>
+        Scenario: The oven announces a batch
+          Given a batch is out
+      """
+    When the tester generates the examples of the folder
+    Then the tool reports "oven.feature:5:1 The oven announces a batch: <problem>"
+    And no file is generated
+
+    Examples:
+      | operation            | tags                                       | problem                                                    |
+      | @send(announceBatch) |                                            | no @message says what the event carries                    |
+      | @send(announceBatch) | @message({"payload":{}}) @status(201)      | an event takes @message, not @request, @response or @status |
+      | @post(/batches)      | @message({"payload":{}})                   | @message is for an event (@send, @subscribe…), not @post…  |

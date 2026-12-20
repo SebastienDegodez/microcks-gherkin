@@ -26,6 +26,10 @@ Feature: Publish the tag grammar
       | patch     | "/orders/{id}"                        |
       | delete    | "/orders/{id}"                        |
       | operation | "POST_/orders"                        |
+      | send      | "announceBatch"                       |
+      | receive   | "collectBatch"                        |
+      | subscribe | "oven/batches"                        |
+      | publish   | "oven/batches"                        |
 
     Examples: Request and response templates
       | tag      | argument                                                                   |
@@ -35,6 +39,7 @@ Feature: Publish the tag grammar
       | response | {"status":"<code:int>"}                                                    |
       | status   | 422                                                                        |
       | media    | "application/problem+json"                                                 |
+      | message  | {"headers":{"shop":"<shop>"},"payload":{"pastry":"<pastry>"}}              |
 
     Examples: Values, naming and dispatching
       | tag        | argument                                               |
@@ -59,3 +64,5 @@ Feature: Publish the tag grammar
       | example  | "order accepted"                                | a tag has no whitespace      |
       | dispatch | {"dispatcher":"BODY"}                           | not a Microcks dispatcher    |
       | values   | {"customer":"c-042"}                            | a translation is a table     |
+      | message  | {"body":{"pastry":"Eclair"}}                    | an event has a payload       |
+      | send     | "announce batch"                                | a tag has no whitespace      |
