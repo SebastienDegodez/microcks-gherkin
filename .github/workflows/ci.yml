@@ -8,9 +8,6 @@ on:
 permissions:
   contents: read
 
-env:
-  MICROCKS_IMAGE: microcks/microcks-uber:1.16.0@sha256:0e487a792d542595fe718ec278d22ad9f5f954bb2d84446388d570ca4452b618
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -44,13 +41,29 @@ jobs:
           node-version: '24.24.0'
           cache: npm
       - run: npm ci
+      - name: Install the Microcks CLI
+        env:
+          VERSION: 1.0.3
+          SHA256: a73fbda72ec3c8856c4a624ae1f34a5a5193df31cbc8178d4158cde4a01145dd
+        run: |
+          archive="microcks-cli_${VERSION}_linux_amd64.tar.gz"
+          curl -sSfL -o "$RUNNER_TEMP/$archive" "https://github.com/microcks/microcks-cli/releases/download/$VERSION/$archive"
+          echo "$SHA256  $RUNNER_TEMP/$archive" | sha256sum -c
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" microcks
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - name: Start Microcks
         run: |
-          docker run -d --name microcks -p 8585:8080 "$MICROCKS_IMAGE"
+          docker run -d --name microcks -p 8585:8080 microcks/microcks-uber:latest
           for i in $(seq 1 60); do curl -sf http://localhost:8585/api/health && exit 0; sleep 2; done
           docker logs microcks; exit 1
-      - name: Import every example and replay it against the mock
+      - name: Import every example with the Microcks CLI, then replay it against the mock
+        # Microcks runs without Keycloak here: the CLI still wants a client, any value works.
         run: |
           for example in examples/*/; do
-            node scripts/microcks-check.mjs "$example" http://localhost:8585
+            contract=$(find "$example" -maxdepth 1 -name '*.yaml' | head -1)
+            files="$contract:true"
+            for file in "$example"expected/*; do files="$files,$file:false"; done
+            microcks import "$files" --microcksURL http://localhost:8585/api \
+              --keycloakClientId none --keycloakClientSecret none
+            node scripts/microcks-replay.mjs "$example" http://localhost:8585
           done

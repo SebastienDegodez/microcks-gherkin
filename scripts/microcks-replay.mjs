@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// Imports an example folder into a running Microcks, then replays every
-// request of its APIExamples against the mock and checks the response.
-// Usage: node scripts/microcks-check.mjs <example-folder> [microcks-url]
+// Replays every request of an example's APIExamples against a running
+// Microcks, where the example was imported with the Microcks CLI, and
+// checks each response.
+// Usage: node scripts/microcks-replay.mjs <example-folder> [microcks-url]
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -9,29 +10,12 @@ import { parse } from 'yaml';
 
 const [folder, microcks = 'http://localhost:8585'] = process.argv.slice(2);
 if (!folder) {
-  console.error('Usage: node scripts/microcks-check.mjs <example-folder> [microcks-url]');
+  console.error('Usage: node scripts/microcks-replay.mjs <example-folder> [microcks-url]');
   process.exit(2);
 }
 
-async function upload(file, mainArtifact) {
-  const form = new FormData();
-  form.append('file', new Blob([readFileSync(file)]), file.split('/').pop());
-  const response = await fetch(`${microcks}/api/artifact/upload?mainArtifact=${mainArtifact}`, {
-    method: 'POST',
-    body: form,
-  });
-  const text = await response.text();
-  assert.ok(response.ok, `Microcks refused ${file}: ${response.status} ${text}`);
-  console.log(`imported ${file} (${text})`);
-}
-
-const contract = readdirSync(folder).find((name) => /\.(ya?ml|json)$/.test(name));
-assert.ok(contract, `no contract in ${folder}`);
-await upload(join(folder, contract), true);
-
 const expected = join(folder, 'expected');
 const generated = readdirSync(expected).map((name) => join(expected, name));
-for (const file of generated) await upload(file, false);
 
 let checked = 0;
 for (const file of generated) {
