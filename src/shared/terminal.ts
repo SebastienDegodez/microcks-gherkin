@@ -1,4 +1,8 @@
-import type { Terminal } from '../application/ports.js';
+/** What the tool tells the person who runs it. */
+export interface Terminal {
+  out(text: string): void;
+  err(text: string): void;
+}
 
 export class ProcessTerminal implements Terminal {
   out(text: string): void {

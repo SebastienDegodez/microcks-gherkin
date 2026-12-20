@@ -2,16 +2,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Given, Then, When, World, setWorldConstructor } from '@cucumber/cucumber';
 import { Ajv2020 } from 'ajv/dist/2020.js';
-import type { TagSchemaSource, Terminal } from '../../src/application/ports.js';
+import type { Terminal } from '../../src/shared/terminal.js';
 import { run } from '../../src/cli/run.js';
 
 const publishedSchemaFile = new URL('../../schemas/tags.schema.json', import.meta.url);
-
-class PublishedTagSchema implements TagSchemaSource {
-  read(): string {
-    return readFileSync(publishedSchemaFile, 'utf8');
-  }
-}
 
 class RecordingTerminal implements Terminal {
   readonly printed: string[] = [];
@@ -31,7 +25,7 @@ class ToolWorld extends World {
   accepted: boolean | undefined;
 
   runTool(...args: string[]): void {
-    this.exitCode = run(args, { tagSchema: new PublishedTagSchema(), terminal: this.terminal });
+    this.exitCode = run(args, this.terminal);
   }
 }
 
