@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/SebastienDegodez/microcks-gherkin/main/schemas/tags.schema.json",
+  "title": "microcks-gherkin tag document",
+  "description": "The tags microcks-gherkin reads in a .feature file. A tag document holds one key per tag name and the tag's argument as its value: @status(201) is {\"status\": 201}, @post(/orders) is {\"post\": \"/orders\"}, @no-example is {\"no-example\": true}. Tags of the same name merge (see docs/tags.md).",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "api": { "$ref": "#/$defs/api" },
+    "get": { "$ref": "#/$defs/path", "description": "@get(/path): the scenario exercises GET on this path." },
+    "post": { "$ref": "#/$defs/path", "description": "@post(/path): the scenario exercises POST on this path." },
+    "put": { "$ref": "#/$defs/path", "description": "@put(/path): the scenario exercises PUT on this path." },
+    "patch": { "$ref": "#/$defs/path", "description": "@patch(/path): the scenario exercises PATCH on this path." },
+    "delete": { "$ref": "#/$defs/path", "description": "@delete(/path): the scenario exercises DELETE on this path." },
+    "head": { "$ref": "#/$defs/path", "description": "@head(/path): the scenario exercises HEAD on this path." },
+    "options": { "$ref": "#/$defs/path", "description": "@options(/path): the scenario exercises OPTIONS on this path." },
+    "operation": {
+      "type": "string",
+      "description": "@operation:VERB_/path, the older form of @get(/path)…, still accepted.",
+      "pattern": "^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)_/\\S*$"
+    },
+    "request": { "$ref": "#/$defs/request" },
+    "response": { "$ref": "#/$defs/response" },
+    "status": {
+      "$ref": "#/$defs/status",
+      "description": "@status(422): shorthand for @response({\"status\":422})."
+    },
+    "media": {
+      "$ref": "#/$defs/mediaType",
+      "description": "@media(application/problem+json): shorthand for @response({\"mediaType\":\"…\"})."
+    },
+    "values": { "$ref": "#/$defs/values" },
+    "example": {
+      "type": "string",
+      "description": "@example(name): a stable name for the generated example. Rows of an Examples block get the name followed by their row number.",
+      "pattern": "^\\S+$"
+    },
+    "dispatch": { "$ref": "#/$defs/dispatch" },
+    "no-example": {
+      "const": true,
+      "description": "@no-example: nothing is generated for this scenario or Examples block."
+    }
+  },
+  "$defs": {
+    "api": {
+      "type": "object",
+      "description": "@api({…}): the Microcks API and version the examples belong to.",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 }
+      }
+    },
+    "path": {
+      "type": "string",
+      "description": "A path of the contract, as written there, path parameters in braces.",
+      "pattern": "^/\\S*$"
+    },
+    "placeholder": {
+      "type": "string",
+      "description": "A whole cell value: <column> or <column:type>, type being string, int, number or boolean.",
+      "pattern": "^<[^<>:\\s]+(:(string|int|number|boolean))?>$"
+    },
+    "scalarTemplate": {
+      "description": "A constant, a <column>, or a composition such as CMD-<year>-<number>.",
+      "type": ["string", "number", "integer", "boolean"]
+    },
+    "parameters": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/scalarTemplate" }
+    },
+    "request": {
+      "type": "object",
+      "description": "@request({…}): the request template. Several @request tags merge.",
+      "additionalProperties": false,
+      "properties": {
+        "path": { "$ref": "#/$defs/parameters", "description": "Path parameters by name." },
+        "query": { "$ref": "#/$defs/parameters", "description": "Query parameters by name." },
+        "headers": { "$ref": "#/$defs/parameters", "description": "Headers by name." },
+        "body": { "description": "The body, any JSON; strings may hold <column> templates." }
+      }
+    },
+    "response": {
+      "type": "object",
+      "description": "@response({…}): the response template. Several @response tags merge.",
+      "additionalProperties": false,
+      "properties": {
+        "status": { "$ref": "#/$defs/status" },
+        "mediaType": { "$ref": "#/$defs/mediaType" },
+        "headers": { "$ref": "#/$defs/parameters", "description": "Headers by name." },
+        "body": { "description": "The body, any JSON; strings may hold <column> templates." }
+      }
+    },
+    "status": {
+      "description": "An HTTP status, or a <column:int> placeholder.",
+      "oneOf": [
+        { "type": "integer", "minimum": 100, "maximum": 599 },
+        { "$ref": "#/$defs/placeholder" }
+      ]
+    },
+    "mediaType": {
+      "type": "string",
+      "pattern": "^[\\w.+-]+/[\\w.+-]+$"
+    },
+    "values": {
+      "type": "object",
+      "description": "@values({…}): per column, a table from the business word in the cell to the value the API uses.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": true
+      }
+    },
+    "dispatch": {
+      "type": "object",
+      "description": "@dispatch({…}): forces the Microcks dispatcher of the operation instead of deducing it.",
+      "additionalProperties": false,
+      "required": ["dispatcher"],
+      "properties": {
+        "dispatcher": {
+          "enum": [
+            "SEQUENCE",
+            "SCRIPT",
+            "GROOVY",
+            "JS",
+            "URI_PARAMS",
+            "URI_PARTS",
+            "URI_ELEMENTS",
+            "QUERY_ARGS",
+            "QUERY_MATCH",
+            "QUERY_HEADER",
+            "JSON_BODY",
+            "FALLBACK",
+            "PROXY",
+            "PROXY_FALLBACK"
+          ]
+        },
+        "dispatcherRules": { "type": "string" }
+      }
+    }
+  }
+}

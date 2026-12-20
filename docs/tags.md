@@ -1,0 +1,101 @@
+# Tag grammar
+
+The tags microcks-gherkin reads in a `.feature` file. The machine-readable
+form is [`schemas/tags.schema.json`](../schemas/tags.schema.json), also
+printed by `microcks-gherkin schema`.
+
+## Where a tag goes
+
+On the `Feature`, a `Rule`, a `Scenario` / `Scenario Outline`, or an
+`Examples` block. A tag on an `Examples` block applies to its rows only: one
+special case is one more `Examples` block, never one row.
+
+## The tags
+
+| Tag | Argument | Meaning |
+|---|---|---|
+| `@api({"name":"pastry","version":"2.0.0"})` | JSON | Microcks API name and version |
+| `@get(/pastries/{name})`, `@post(/orders)`, `@put`, `@patch`, `@delete`, `@head`, `@options` | path | The operation the scenario exercises |
+| `@operation:POST_/orders` | `VERB_/path` | Older form of the above, still accepted |
+| `@request({…})` | JSON: `path`, `query`, `headers`, `body` | Request template |
+| `@response({…})` | JSON: `status`, `mediaType`, `headers`, `body` | Response template |
+| `@status(422)` | HTTP status | Shorthand for `@response({"status":422})` |
+| `@media(application/problem+json)` | media type | Shorthand for `@response({"mediaType":"…"})` |
+| `@values({"customer":{"Claire":"c-042"}})` | JSON | Per column, business word → API value |
+| `@example(order-accepted)` | name | Stable example name; rows get `-1`, `-2`… |
+| `@dispatch({"dispatcher":"JSON_BODY","dispatcherRules":"/pastry"})` | JSON | Forces the Microcks dispatcher |
+| `@no-example` | none | Generate nothing here |
+
+The schema sees a tag as a document with one key, the tag name, and the
+argument as its value: `@status(201)` is `{"status": 201}`,
+`@post(/orders)` is `{"post": "/orders"}`, `@no-example` is
+`{"no-example": true}`.
+
+## Values in a template
+
+| Form | In the template | Gives |
+|---|---|---|
+| Constant | `"currency":"EUR"` | `EUR` in every example |
+| Column | `"size":"<size>"` | the cell, typed by the contract |
+| Composition | `"ref":"CMD-<year>-<number>"` | `CMD-2026-0042` |
+| Translation | `"customerId":"<customer>"` + `@values({"customer":{"Claire":"c-042"}})` | the cell says `Claire`, the API gets `c-042` |
+| Typed without contract | `"quantity":"<qty:int>"` | `3`, not `"3"` |
+
+Types are `string`, `int`, `number` and `boolean`. One column may feed
+several fields, in the request and in the response.
+
+## Several tags of the same name
+
+They merge, as if written as one JSON. These two are the same:
+
+```gherkin
+@request({"body":{"pastry":"<pastry>","quantity":"<qty>"}})
+
+@request({"body":{"pastry":"<pastry>"}}) @request({"body":{"quantity":"<qty>"}})
+```
+
+- Objects merge key by key, at any depth.
+- Anything else (a string, a number, an array) is replaced, never combined.
+- The most precise level wins: `Examples` > `Scenario` > `Rule` > `Feature`.
+- At the same level, the last tag written wins.
+- A shorthand is its long form: `@status(422)` and
+  `@response({"status":422})` follow the same rules.
+
+## What a tag cannot hold
+
+Gherkin splits tags on whitespace and on `@`, and ` #` starts a comment. So a
+tag argument holds no whitespace and no `@`. Text that needs them comes from
+a table cell (`"<title>"`), or from a JSON escape: `\u0020` for a space,
+`\u0040` for `@`.
+
+## Example
+
+Business text in French, tags in English:
+
+```gherkin
+@api({"name":"pastry","version":"2.0.0"})
+@values({"customer":{"Claire":"c-042","Karim":"c-117"}})
+Fonctionnalité: Commander une pâtisserie
+
+  @post(/orders)
+  @request({"headers":{"X-Customer":"<customer>"}})
+  @request({"body":{"pastry":"<pastry>","quantity":"<qty:int>","currency":"EUR"}})
+  Plan du Scénario: Un client commande
+    Soit <customer> commande <qty> <pastry>
+    Alors la commande répond <result>
+
+    @status(201) @response({"body":{"id":"CMD-<number>","status":"<result>"}})
+    Exemples: acceptées
+      | customer | pastry       | qty | number | result  |
+      | Claire   | Millefeuille | 2   | 0042   | CREATED |
+
+    @status(422) @media(application/problem+json) @response({"body":{"title":"<result>"}})
+    Exemples: refusées
+      | customer | pastry       | qty | number | result            |
+      | Karim    | Millefeuille | 0   |        | Quantité invalide |
+```
+
+## Not yet in the grammar
+
+AsyncAPI (`@receive`, `@message`, `@frequency`) and GraphQL (`@query`,
+`@mutation`) tags come with their examples.
