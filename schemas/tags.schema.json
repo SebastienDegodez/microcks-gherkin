@@ -64,7 +64,7 @@
     },
     "scalarTemplate": {
       "description": "A constant, a <column>, or a composition such as CMD-<year>-<number>.",
-      "type": ["string", "number", "integer", "boolean"]
+      "anyOf": [{ "type": "string" }, { "type": "number" }, { "type": "boolean" }]
     },
     "parameters": {
       "type": "object",

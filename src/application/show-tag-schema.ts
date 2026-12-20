@@ -1,5 +1,6 @@
 import type { TagSchemaSource, Terminal } from './ports.js';
 
+/** Prints the published JSON schema of the tags. */
 export class ShowTagSchema {
   constructor(
     private readonly tagSchema: TagSchemaSource,
@@ -7,6 +8,6 @@ export class ShowTagSchema {
   ) {}
 
   execute(): void {
-    // RED: behaviour comes with the software engineer.
+    this.terminal.out(this.tagSchema.read());
   }
 }
