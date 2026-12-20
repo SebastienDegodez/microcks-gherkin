@@ -1,35 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Given, Then, When, World, setWorldConstructor } from '@cucumber/cucumber';
+import { Given, Then, When } from '@cucumber/cucumber';
 import { Ajv2020 } from 'ajv/dist/2020.js';
-import type { Terminal } from '../../src/shared/terminal.js';
-import { run } from '../../src/cli/run.js';
+import type { ToolWorld } from './world.js';
 
 const publishedSchemaFile = new URL('../../schemas/tags.schema.json', import.meta.url);
-
-class RecordingTerminal implements Terminal {
-  readonly printed: string[] = [];
-  readonly errors: string[] = [];
-  out(text: string): void {
-    this.printed.push(text);
-  }
-  err(text: string): void {
-    this.errors.push(text);
-  }
-}
-
-class ToolWorld extends World {
-  terminal = new RecordingTerminal();
-  exitCode: number | undefined;
-  tagDocument: Record<string, unknown> = {};
-  accepted: boolean | undefined;
-
-  runTool(...args: string[]): void {
-    this.exitCode = run(args, this.terminal);
-  }
-}
-
-setWorldConstructor(ToolWorld);
 
 When('the tester asks for the tag schema', function (this: ToolWorld) {
   this.runTool('schema');
