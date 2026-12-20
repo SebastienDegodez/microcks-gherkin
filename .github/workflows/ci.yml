@@ -63,7 +63,7 @@ jobs:
           echo "$SHA256  $RUNNER_TEMP/$archive" | sha256sum -c
           tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" microcks
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
-      - name: Start Microcks, its async minion and a Kafka broker
+      - name: Start Microcks (HTTP and gRPC), its async minion and a Kafka broker
         run: |
           docker network create microcks
           docker run -d --name kafka --network microcks --network-alias kafka \
@@ -74,7 +74,7 @@ jobs:
             -e KAFKA_CONTROLLER_QUORUM_VOTERS=1@kafka:9093 -e KAFKA_CONTROLLER_LISTENER_NAMES=CONTROLLER \
             -e KAFKA_INTER_BROKER_LISTENER_NAME=PLAINTEXT -e KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1 \
             apache/kafka:latest
-          docker run -d --name microcks --network microcks --network-alias microcks -p 8585:8080 \
+          docker run -d --name microcks --network microcks --network-alias microcks -p 8585:8080 -p 9090:9090 \
             -e ASYNC_MINION_URL=http://microcks-async-minion:8081 microcks/microcks-uber:latest
           for i in $(seq 1 60); do curl -sf http://localhost:8585/api/health && break; sleep 2; done
           docker run -d --name microcks-async-minion --network microcks --network-alias microcks-async-minion -p 8081:8081 \
@@ -88,7 +88,7 @@ jobs:
           for example in examples/*/; do
             generated="$RUNNER_TEMP/$(basename "$example")"
             npx tsx src/cli/main.ts generate "$example/features" --out "$generated"
-            contract=$(find "$example" -maxdepth 1 -name '*.yaml' | head -1)
+            contract=$(find "$example" -maxdepth 1 \( -name '*.yaml' -o -name '*.proto' \) | head -1)
             files="$contract:true"
             for file in "$generated"/*; do files="$files,$file:false"; done
             microcks import "$files" --microcksURL http://localhost:8585/api \
