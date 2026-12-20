@@ -55,3 +55,7 @@ Then('the schema accepts it', function (this: ToolWorld) {
 Then('the schema refuses it', function (this: ToolWorld) {
   assert.equal(this.accepted, false);
 });
+
+When('the tester runs {string}', function (this: ToolWorld, commandLine: string) {
+  this.runTool(...commandLine.split(' ').filter((part) => part !== ''));
+});

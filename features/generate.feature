@@ -6,10 +6,11 @@ Feature: Generate Microcks examples from tagged scenarios
     When the tester generates the examples of "examples/pastry-rest/features"
     Then the generated "pastry-examples.yaml" says the same as "examples/pastry-rest/expected/pastry-examples.yaml"
     And the generated "pastry-metadata.yaml" says the same as "examples/pastry-rest/expected/pastry-metadata.yaml"
+    And the tool says it wrote "pastry-examples.yaml" and "pastry-metadata.yaml"
     And the tool ends with exit code 0
 
   Scenario: S2 Columns are named in the business language
-    Given the feature file "commande.feature":
+    Given the feature file "commandes/commande.feature":
       """
       # language: fr
       @api({"name":"pastry","version":"2.0.0"})
@@ -41,6 +42,7 @@ Feature: Generate Microcks examples from tagged scenarios
       """
     When the tester generates the examples of the folder
     Then the tool reports "order.feature:1:1 @api: version is missing"
+    And the tool says "1 problem(s) found, nothing generated."
     And no file is generated
     And the tool ends with exit code 1
 
@@ -60,6 +62,7 @@ Feature: Generate Microcks examples from tagged scenarios
       """
     When the tester generates the examples of the folder
     Then "POST /orders" has only the examples "accepted"
+    And no "pastry-metadata.yaml" is generated
 
   Scenario: S5 Examples nothing tells apart get no dispatcher, and the tool says so
     Given the feature file "order.feature":
@@ -83,5 +86,138 @@ Feature: Generate Microcks examples from tagged scenarios
       """
     When the tester generates the examples of the folder
     Then the tool warns "POST /orders: no request value tells first-1 and second-1 apart, so no dispatcher is set"
+    And "POST /orders" has only the examples "first-1, second-1"
     And no "pastry-metadata.yaml" is generated
     And the tool ends with exit code 0
+
+  Scenario: S6 Path and query parameters choose the dispatcher
+    Given the feature file "catalog.feature":
+      """
+      @api({"name":"pastry","version":"2.0.0"})
+      Feature: Browse pastries
+
+        @get(/pastries/{name}) @request({"path":{"name":"<name>"}})
+        @response({"body":{"name":"<name>"}})
+        Scenario Outline: A customer looks at a pastry
+          Given a customer looks at <name>
+
+          Examples:
+            | name    |
+            | Eclair  |
+            | Tartelette |
+
+        @get(/pastries) @request({"query":{"size":"<size>"}})
+        Scenario Outline: A customer lists pastries by size
+          Given a customer lists the <size> pastries
+
+          @example(list)
+          Examples:
+            | size |
+            | S    |
+            | L    |
+      """
+    When the tester generates the examples of the folder
+    Then the example "A customer looks at a pastry-2" of "GET /pastries/{name}" is:
+      """
+      {"request":{"parameters":{"name":"Tartelette"}},
+       "response":{"status":"200","mediaType":"application/json","body":{"name":"Tartelette"}}}
+      """
+    And the dispatcher of "GET /pastries/{name}" is "URI_PARTS" with the rules "name"
+    And the dispatcher of "GET /pastries" is "URI_PARAMS" with the rules "size"
+    And the example "list-1" of "GET /pastries" is:
+      """
+      {"request":{"parameters":{"size":"S"}},"response":{"status":"200"}}
+      """
+
+  Scenario: S7 Rules carry tags, the older @operation form still works, @dispatch wins
+    Given the feature file "order.feature":
+      """
+      Feature: Order a pastry
+
+        @api({"name":"pastry","version":"2.0.0"})
+        Rule: Orders are sent by post
+
+          @operation:POST_/orders @status(201)
+          @request({"body":{"pastry":"<pastry>"}})
+          @dispatch({"dispatcher":"SCRIPT","dispatcherRules":"return\u0020'first-1';"})
+          Scenario Outline: A customer orders
+            Given a customer orders a <pastry>
+
+            @example(first)
+            Examples:
+              | pastry |
+              | Eclair |
+              | Chou   |
+      """
+    When the tester generates the examples of the folder
+    Then "POST /orders" has only the examples "first-1, first-2"
+    And the dispatcher of "POST /orders" is "SCRIPT" with the rules "return 'first-1';"
+
+  Scenario: S8 Values are typed, translated and composed
+    Given the feature file "order.feature":
+      """
+      @api({"name":"pastry","version":"2.0.0"})
+      @values({"size":{"small":1,"large":3}})
+      Feature: Order a pastry
+
+        @post(/orders) @status(201)
+        @request({"body":{"gift":"<gift:boolean>","price":"<price:number>","size":"<size>","ref":"<year>-<number>","tags":["<size>"]}})
+        Scenario Outline: A customer orders
+          Given a customer orders
+
+          @example(order)
+          Examples:
+            | gift  | price | size  | year | number |
+            | true  | 4.5   | large | 2026 | 0042   |
+      """
+    When the tester generates the examples of the folder
+    Then the example "order-1" of "POST /orders" sends the body {"gift":true,"price":4.5,"size":3,"ref":"2026-0042","tags":[3]}
+
+  Scenario Outline: S9 A scenario that cannot become an example is pointed at
+    Given the feature file "order.feature":
+      """
+      <api>
+      Feature: Order a pastry
+
+        <operation> @request({"body":{"pastry":"<colour>"}})
+        Scenario Outline: A customer orders
+          Given a customer orders
+
+          Examples:
+            | pastry |
+            | Eclair |
+      """
+    When the tester generates the examples of the folder
+    Then the tool reports "order.feature:10:1 A customer orders-1: <problem>"
+    And no file is generated
+    And the tool ends with exit code 1
+
+    Examples:
+      | api                                       | operation      | problem                                                   |
+      | @api({"name":"pastry","version":"2.0.0"}) | @post(/orders) | <colour> is not a column of the Examples table            |
+      |                                           | @post(/orders) | no @api says which API this example belongs to            |
+      | @api({"name":"pastry","version":"2.0.0"}) |                | no @get, @post… says which operation this example exercises |
+
+  Scenario: S10 Each API gets its own files, and the warning names every example
+    Given the feature file "apis.feature":
+      """
+      Feature: Two APIs
+
+        @api({"name":"pastry","version":"2.0.0"}) @get(/pastries)
+        Scenario Outline: A customer lists pastries
+          Given a customer lists pastries
+
+          @example(list)
+          Examples:
+            | n |
+            | 1 |
+            | 2 |
+            | 3 |
+
+        @api({"name":"bakery","version":"1.0.0"}) @get(/bakeries)
+        Scenario: A customer lists bakeries
+          Given a customer lists bakeries
+      """
+    When the tester generates the examples of the folder
+    Then the generated files are "bakery-examples.yaml, pastry-examples.yaml"
+    And the tool warns "GET /pastries: no request value tells list-1, list-2 and list-3 apart, so no dispatcher is set"

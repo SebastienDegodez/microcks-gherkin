@@ -64,3 +64,33 @@ Then(
 Then('the tool warns {string}', function (this: ToolWorld, warning: string) {
   assert.ok(this.terminal.errors.join('\n').includes(warning), this.terminal.everything());
 });
+
+Then(
+  'the tool says it wrote {string} and {string}',
+  function (this: ToolWorld, first: string, second: string) {
+    for (const name of [first, second]) {
+      assert.ok(this.terminal.printed.includes(`wrote ${join(this.output(), name)}`), this.terminal.everything());
+    }
+  },
+);
+
+Then(
+  'the example {string} of {string} is:',
+  function (this: ToolWorld, example: string, operation: string, expected: string) {
+    assert.deepEqual(generatedExamples(this).operations[operation]?.[example], JSON.parse(expected));
+  },
+);
+
+Then(
+  'the dispatcher of {string} is {string} with the rules {string}',
+  function (this: ToolWorld, operation: string, dispatcher: string, rules: string) {
+    const metadata: { operations: Record<string, unknown> } = parse(
+      readFileSync(join(this.output(), 'pastry-metadata.yaml'), 'utf8'),
+    );
+    assert.deepEqual(metadata.operations[operation], { dispatcher, dispatcherRules: rules });
+  },
+);
+
+Then('the generated files are {string}', function (this: ToolWorld, names: string) {
+  assert.deepEqual(this.generatedFiles().toSorted(), names.split(', '));
+});

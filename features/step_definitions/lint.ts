@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
-import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { Given, Then, When } from '@cucumber/cucumber';
 import type { ToolWorld } from './world.js';
 
 Given('the feature file {string}:', function (this: ToolWorld, name: string, content: string) {
-  writeFileSync(join(this.features(), name), `${content}\n`);
+  const file = join(this.features(), name);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, `${content}\n`);
 });
 
 When('the tester lints the folder', function (this: ToolWorld) {

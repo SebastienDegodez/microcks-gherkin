@@ -52,7 +52,7 @@ function describe(error: ErrorObject, value: unknown): string {
   const where = error.instancePath.split('/').slice(2).join('.');
   const prefix = where ? `${where} ` : '';
   if (error.instancePath.endsWith('/status') || error.instancePath === '/status') {
-    return `${JSON.stringify(value)} is not an HTTP status`;
+    return `${String(value)} is not an HTTP status`;
   }
   if (error.keyword === 'required') return `${prefix}${String(error.params['missingProperty'])} is missing`;
   if (error.keyword === 'additionalProperties') {
