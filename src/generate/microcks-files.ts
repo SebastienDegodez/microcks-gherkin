@@ -43,8 +43,19 @@ function eventOf(mapping: Mapping, row: Case['row']): Document {
   return { eventMessage: withoutEmpty({ headers: message['headers'], payload: message['payload'] }) };
 }
 
-function exchangeOf(mapping: Mapping, row: Case['row']): Omit<Exchange, 'name'> & { content: Document } {
-  if (mapping.message) throw new Error('@message is for an event (@send, @subscribe…), not @post…');
+type Content = Omit<Exchange, 'name'> & { content: Document };
+
+/** A gRPC call: Microcks takes the request and response messages as JSON bodies. */
+function rpcOf(mapping: Mapping, row: Case['row']): Content {
+  const { request = {}, response = {} } = mapping;
+  if (Object.keys({ ...request, ...response }).some((key) => key !== 'body')) {
+    throw new Error('an rpc takes only a body in @request and @response, no path, query, headers, @status or @media');
+  }
+  const content = record(resolve({ request, response }, row, mapping.values ?? {}));
+  return { pathParameters: {}, queryParameters: {}, headers: {}, body: record(content['request'])['body'], content: withoutEmpty(content) };
+}
+
+function exchangeOf(mapping: Mapping, row: Case['row']): Content {
   const translations = mapping.values ?? {};
   const request = record(resolve(mapping.request ?? {}, row, translations));
   const response = record(resolve(mapping.response ?? {}, row, translations));
@@ -76,15 +87,18 @@ function exampleOf(example: Case): Example {
   const { mapping, row } = example;
   if (!mapping.api) throw new Error('no @api says which API this example belongs to');
   if (!mapping.operation) throw new Error('no @get, @post, @send… says which operation this example exercises');
-  const event = eventVerbs.has(mapping.operation.method);
+  const { method, path } = mapping.operation;
+  const event = eventVerbs.has(method);
+  if (!event && mapping.message) throw new Error('@message is for an event (@send, @subscribe…), not @post…');
+  const rpc = method === 'RPC';
   const exchange = event
     ? { pathParameters: {}, queryParameters: {}, headers: {}, body: undefined, content: eventOf(mapping, row) }
-    : exchangeOf(mapping, row);
+    : (rpc ? rpcOf : exchangeOf)(mapping, row);
   return {
     ...exchange,
     name: example.name,
     api: mapping.api,
-    operation: `${mapping.operation.method} ${mapping.operation.path}`,
+    operation: rpc ? path : `${method} ${path}`,
     event,
     dispatch: mapping.dispatch,
   };

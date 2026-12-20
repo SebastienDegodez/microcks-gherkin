@@ -17,7 +17,8 @@ export interface Mapping {
   readonly noExample?: boolean;
 }
 
-const verbs = new Set(['get', 'post', 'put', 'patch', 'delete', 'head', 'options']);
+/** HTTP verbs, and rpc: Microcks names a gRPC operation after the method alone. */
+const verbs = new Set(['get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'rpc']);
 /** AsyncAPI actions: Microcks names their operations "SEND name", "SUBSCRIBE channel"… */
 export const eventVerbs = new Set(['SEND', 'RECEIVE', 'SUBSCRIBE', 'PUBLISH']);
 

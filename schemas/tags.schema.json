@@ -23,6 +23,11 @@
     "receive": { "$ref": "#/$defs/name", "description": "@receive(operation): the scenario is an event of this AsyncAPI 3 receive operation." },
     "subscribe": { "$ref": "#/$defs/name", "description": "@subscribe(channel): the scenario is an event of this AsyncAPI 2 channel, subscribe side." },
     "publish": { "$ref": "#/$defs/name", "description": "@publish(channel): the scenario is an event of this AsyncAPI 2 channel, publish side." },
+    "rpc": {
+      "type": "string",
+      "description": "@rpc(PlaceOrder): the scenario calls this method of the gRPC service, as written in the .proto.",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+    },
     "message": { "$ref": "#/$defs/message" },
     "request": { "$ref": "#/$defs/request" },
     "response": { "$ref": "#/$defs/response" },

@@ -49,6 +49,15 @@ the operation as Microcks does (`SEND announceBatch`, `SUBSCRIBE
 orders/placed`) and `@message` gives headers and payload. Events get no
 dispatcher: Microcks publishes each one in turn.
 
+**An rpc is a pair of messages.** `@rpc(PlaceOrder)` names the method as
+Microcks does, without the service, which `@api` already names. The request
+and the response are JSON bodies and nothing else: the dispatcher is deduced
+from the request body as for REST.
+
+- Rejected: reading `@status` as a gRPC status code (`5` is `NOT_FOUND` in
+  gRPC, an invalid HTTP status in the grammar), and passing headers as gRPC
+  metadata: neither is written as a business rule yet.
+
 **Each dispatcher and each event protocol has its example.** `examples/` holds one folder per case,
 files only: the contract, the `.feature` files and an `expected/` folder
 written by hand. The tests compare `generate` with `expected/`, and the CI

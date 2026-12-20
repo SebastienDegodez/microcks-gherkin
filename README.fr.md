@@ -11,7 +11,7 @@ Taguez les `.feature` que vous avez déjà, et obtenez les `APIExamples` et
 `APIMetadata` de [Microcks](https://microcks.io), sans écrire une ligne de YAML.
 
 > **Tout début.** Le REST marche déjà : `lint` et `generate`, vérifiés en CI
-> en important le résultat dans un vrai Microcks. Les événements AsyncAPI aussi ; GraphQL suit.
+> en important le résultat dans un vrai Microcks. Les événements AsyncAPI et gRPC aussi ; GraphQL suit.
 
 ## Vous écrivez
 
@@ -88,7 +88,7 @@ microcks import openapi.yaml:true,mocks/pastry-examples.yaml:false,mocks/pastry-
 | Tag | Dit |
 |---|---|
 | `@api({…})` | Nom et version de l'API Microcks |
-| `@get(/chemin)` `@post(/chemin)`… | L'opération |
+| `@get(/chemin)` `@post(/chemin)`… `@rpc(Méthode)` | L'opération |
 | `@request({…})` `@response({…})` | Où va chaque colonne |
 | `@status(422)` `@media(application/problem+json)` | Raccourcis de réponse |
 | `@values({…})` | Mot métier → valeur d'API |
@@ -104,6 +104,7 @@ complète (en anglais) : [docs/tags.md](docs/tags.md).
 | REST (OpenAPI) | prêt : exemples par [chemin et query](examples/catalog-rest), [corps](examples/pastry-rest), [script](examples/loyalty-rest) |
 | AsyncAPI | prêt : événements sur [WebSocket](examples/oven-websocket) et [Kafka](examples/orders-kafka) |
 | GraphQL | prévu |
+| gRPC (.proto) | prêt : exemples par [corps](examples/pastry-grpc) |
 
 ## Pour qui
 

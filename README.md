@@ -11,7 +11,7 @@ Tag the `.feature` files you already have, and get [Microcks](https://microcks.i
 `APIExamples` and `APIMetadata` out of them, without writing a line of YAML.
 
 > **Early days.** REST works today: `lint` and `generate`, checked in CI by
-> importing the output into a real Microcks. AsyncAPI events too; GraphQL comes next.
+> importing the output into a real Microcks. AsyncAPI events and gRPC too; GraphQL comes next.
 
 ## You write
 
@@ -87,7 +87,7 @@ microcks import openapi.yaml:true,mocks/pastry-examples.yaml:false,mocks/pastry-
 | Tag | Says |
 |---|---|
 | `@api({…})` | Microcks API name and version |
-| `@get(/path)` `@post(/path)`… | The operation |
+| `@get(/path)` `@post(/path)`… `@rpc(Method)` | The operation |
 | `@request({…})` `@response({…})` | Where each column goes |
 | `@status(422)` `@media(application/problem+json)` | Response shortcuts |
 | `@values({…})` | Business word → API value |
@@ -103,6 +103,7 @@ Tags of the same name merge, and the most precise one wins. Full grammar:
 | REST (OpenAPI) | ready: examples by [path and query](examples/catalog-rest), [body](examples/pastry-rest), [script](examples/loyalty-rest) |
 | AsyncAPI | ready: events over [WebSocket](examples/oven-websocket) and [Kafka](examples/orders-kafka) |
 | GraphQL | planned |
+| gRPC (.proto) | ready: examples by [body](examples/pastry-grpc) |
 
 ## For whom
 

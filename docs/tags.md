@@ -25,6 +25,7 @@ special case is one more `Examples` block, never one row.
 | `@operation:POST_/orders` | `VERB_/path` | Older form of the above, still accepted |
 | `@send(announceBatch)`, `@receive(…)` | AsyncAPI 3 operation | The event's operation |
 | `@subscribe(orders/placed)`, `@publish(…)` | AsyncAPI 2 channel | The event's operation |
+| `@rpc(PlaceOrder)` | gRPC method | The method of the `.proto` service the scenario calls |
 | `@message({…})` | JSON: `headers`, `payload` | Event template, for an event operation only |
 | `@request({…})` | JSON: `path`, `query`, `headers`, `body` | Request template |
 | `@response({…})` | JSON: `status`, `mediaType`, `headers`, `body` | Response template |
@@ -91,6 +92,26 @@ publishes every event of an operation in turn, so events get no dispatcher.
 |---|---|
 | WebSocket (AsyncAPI 3, `@send`) | [oven-websocket](../examples/oven-websocket) |
 | Kafka (AsyncAPI 2, `@subscribe`) | [orders-kafka](../examples/orders-kafka) |
+
+## gRPC
+
+`@rpc(PlaceOrder)` names the method as the `.proto` writes it: Microcks
+names the operation after the method alone. `@api` names the service as
+Microcks does: the package and the service (`org.acme.pastry.v1.PastryService`),
+and the last segment of the package as version (`v1`) when the package has
+more than two segments, the whole package otherwise.
+
+The request and the response messages are JSON bodies: `@request({"body":{…}})`
+and `@response({"body":{…}})`, nothing else. Path, query, headers, `@status`
+and `@media` are refused. Fields take their protobuf JSON names
+(lowerCamelCase: `customer_id` is `customerId`), and Microcks leaves out the
+fields that hold their default value (`0`, `""`, `false`), so a dispatcher
+cannot tell examples apart on such a value. The dispatcher is deduced from
+the body as for REST (`JSON_BODY`, then `JS`).
+
+| Example |
+|---|
+| [pastry-grpc](../examples/pastry-grpc) |
 
 ## Dispatcher
 
