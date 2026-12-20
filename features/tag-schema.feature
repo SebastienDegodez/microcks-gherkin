@@ -30,6 +30,7 @@ Feature: Publish the tag grammar
       | receive   | "collectBatch"                        |
       | subscribe | "oven/batches"                        |
       | publish   | "oven/batches"                        |
+      | rpc       | "PlaceOrder"                          |
 
     Examples: Request and response templates
       | tag      | argument                                                                   |
@@ -66,3 +67,5 @@ Feature: Publish the tag grammar
       | values   | {"customer":"c-042"}                            | a translation is a table     |
       | message  | {"body":{"pastry":"Eclair"}}                    | an event has a payload       |
       | send     | "announce batch"                                | a tag has no whitespace      |
+      | rpc      | "PastryService/PlaceOrder"                      | a method name, not a path    |
+      | rpc      | "Place Order"                                   | a tag has no whitespace      |

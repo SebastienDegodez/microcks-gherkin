@@ -1,0 +1,25 @@
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIExamples
+metadata:
+  name: org.acme.pastry.v1.PastryService
+  version: v1
+operations:
+  PlaceOrder:
+    commande-1:
+      request:
+        body:
+          pastry: Millefeuille
+          quantity: 2
+      response:
+        body:
+          id: CMD-0042
+          status: CREATED
+    commande-2:
+      request:
+        body:
+          pastry: Éclair
+          quantity: 12
+      response:
+        body:
+          id: CMD-0043
+          status: REJECTED

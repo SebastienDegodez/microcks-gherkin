@@ -18,6 +18,10 @@ Feature: Generate Microcks examples from tagged scenarios
       | oven-websocket  |
       | orders-kafka    |
 
+    Examples: gRPC
+      | example     |
+      | pastry-grpc |
+
   Scenario: S2 Columns are named in the business language
     Given the feature file "commandes/commande.feature":
       """
@@ -337,3 +341,49 @@ Feature: Generate Microcks examples from tagged scenarios
       | @send(announceBatch) |                                            | no @message says what the event carries                    |
       | @send(announceBatch) | @message({"payload":{}}) @status(201)      | an event takes @message, not @request, @response or @status |
       | @post(/batches)      | @message({"payload":{}})                   | @message is for an event (@send, @subscribe…), not @post…  |
+
+  Scenario: S15 An rpc names its operation as the .proto does, and exchanges bodies
+    Given the feature file "pastry.feature":
+      """
+      @api({"name":"org.acme.pastry.v1.PastryService","version":"v1"})
+      Feature: Order a pastry over gRPC
+
+        @rpc(PlaceOrder)
+        @request({"body":{"pastry":"<pastry>","quantity":"<qty:int>"}})
+        @response({"body":{"id":"CMD-<number>"}})
+        Scenario Outline: A customer orders
+          Given a customer orders <qty> <pastry>
+
+          @example(order)
+          Examples:
+            | pastry | qty | number |
+            | Eclair | 2   | 0042   |
+      """
+    When the tester generates the examples of the folder
+    Then the example "order-1" of "PlaceOrder" is:
+      """
+      {"request":{"body":{"pastry":"Eclair","quantity":2}},"response":{"body":{"id":"CMD-0042"}}}
+      """
+    And the tool ends with exit code 0
+
+  Scenario Outline: S16 An rpc carries a body, nothing else
+    Given the feature file "pastry.feature":
+      """
+      @api({"name":"org.acme.pastry.v1.PastryService","version":"v1"})
+      Feature: Order a pastry over gRPC
+
+        @rpc(PlaceOrder) <tags>
+        Scenario: A customer orders
+          Given a customer orders
+      """
+    When the tester generates the examples of the folder
+    Then the tool reports "pastry.feature:5:1 A customer orders: an rpc takes only a body in @request and @response, no path, query, headers, @status or @media"
+    And no file is generated
+
+    Examples:
+      | tags                                         |
+      | @status(201)                                 |
+      | @media(application/json)                     |
+      | @request({"query":{"size":"S"}})             |
+      | @request({"headers":{"X-Customer":"c-042"}}) |
+      | @response({"headers":{"X-Trace":"t-1"}})     |

@@ -1,0 +1,10 @@
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIMetadata
+metadata:
+  name: org.acme.pastry.v1.PastryService
+  version: v1
+operations:
+  PlaceOrder:
+    dispatcher: JSON_BODY
+    dispatcherRules: |-
+      {"exp": "/pastry", "operator": "equals", "cases": {"Millefeuille": "commande-1", "Éclair": "commande-2", "default": "commande-1"}}
