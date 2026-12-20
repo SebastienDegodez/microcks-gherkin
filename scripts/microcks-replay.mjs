@@ -24,7 +24,14 @@ for (const file of generated) {
   for (const [operation, examples] of Object.entries(document.operations)) {
     const [method, path] = operation.split(' ');
     for (const [exampleName, { request = {}, response }] of Object.entries(examples)) {
-      const url = `${microcks}/rest/${encodeURIComponent(name)}/${encodeURIComponent(version)}${path}`;
+      // Parameters named in the path fill it, the others go in the query.
+      const query = new URLSearchParams();
+      for (const [key, value] of Object.entries(request.parameters ?? {})) {
+        if (!path.includes(`{${key}}`)) query.append(key, String(value));
+      }
+      const filled = path.replaceAll(/\{([^}]+)\}/gu, (_, key) => encodeURIComponent(String(request.parameters[key])));
+      const search = query.size > 0 ? `?${query}` : '';
+      const url = `${microcks}/rest/${encodeURIComponent(name)}/${encodeURIComponent(version)}${filled}${search}`;
       const reply = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json', ...request.headers },

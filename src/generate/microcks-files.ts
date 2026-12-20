@@ -2,7 +2,7 @@ import type { Diagnostic } from '../shared/diagnostic.js';
 import { isRecord } from '../shared/json.js';
 import type { Case } from './cases.js';
 import { deduceDispatch, type Exchange } from './dispatcher.js';
-import { MissingColumn, resolve } from './templates.js';
+import { resolve } from './templates.js';
 
 type Document = Record<string, unknown>;
 
@@ -63,15 +63,20 @@ function exampleOf(example: Case): Example {
     dispatch: mapping.dispatch,
     pathParameters,
     queryParameters,
+    headers: record(request['headers']),
     body: request['body'],
     content: withoutEmpty(content),
   };
 }
 
-function groupBy<T>(items: readonly T[], key: (item: T) => string): Map<string, T[]> {
-  const groups = new Map<string, T[]>();
-  for (const item of items) groups.set(key(item), [...(groups.get(key(item)) ?? []), item]);
-  return groups;
+function groupBy<T>(items: readonly T[], key: (item: T) => string): [T, ...T[]][] {
+  const groups = new Map<string, [T, ...T[]]>();
+  for (const item of items) {
+    const group = groups.get(key(item));
+    if (group) group.push(item);
+    else groups.set(key(item), [item]);
+  }
+  return [...groups.values()];
 }
 
 function list(names: readonly string[]): string {
@@ -86,17 +91,19 @@ export function microcksFiles(cases: readonly Case[]): Generated {
     try {
       examples.push(exampleOf(example));
     } catch (error) {
-      const message = error instanceof MissingColumn || error instanceof Error ? error.message : String(error);
+      const message = error instanceof Error ? error.message : String(error);
       problems.push({ file: example.file, line: example.line, column: 1, message: `${example.name}: ${message}` });
     }
   }
   const files: MicrocksFile[] = [];
   const warnings: string[] = [];
-  for (const apiExamples of groupBy(examples, ({ api }) => `${api.name}\u0000${api.version}`).values()) {
-    const metadata = { name: apiExamples[0]?.api.name, version: apiExamples[0]?.api.version };
+  for (const apiExamples of groupBy(examples, ({ api }) => `${api.name}\u0000${api.version}`)) {
+    const [{ api }] = apiExamples;
+    const metadata = { name: api.name, version: api.version };
     const operations: Document = {};
     const dispatchers: Document = {};
-    for (const [operation, exchanges] of groupBy(apiExamples, (example) => example.operation)) {
+    for (const exchanges of groupBy(apiExamples, (example) => example.operation)) {
+      const [{ operation }] = exchanges;
       operations[operation] = Object.fromEntries(exchanges.map((example) => [example.name, example.content]));
       const forced = exchanges.find((example) => example.dispatch)?.dispatch;
       if (forced) {

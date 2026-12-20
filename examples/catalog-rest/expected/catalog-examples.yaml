@@ -1,0 +1,57 @@
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIExamples
+metadata:
+  name: catalog
+  version: 1.0.0
+operations:
+  GET /pastries/{name}:
+    pastry-1:
+      request:
+        parameters:
+          name: Eclair
+      response:
+        status: "200"
+        mediaType: application/json
+        body:
+          name: Eclair
+          price: 2.5
+    pastry-2:
+      request:
+        parameters:
+          name: Millefeuille
+      response:
+        status: "200"
+        mediaType: application/json
+        body:
+          name: Millefeuille
+          price: 4.1
+    unknown-pastry-1:
+      request:
+        parameters:
+          name: Croissant
+      response:
+        status: "404"
+        mediaType: application/problem+json
+        body:
+          title: No such pastry
+  GET /pastries:
+    pastries-1:
+      request:
+        parameters:
+          size: S
+      response:
+        status: "200"
+        mediaType: application/json
+        body:
+          - name: Eclair
+            price: 2.5
+    pastries-2:
+      request:
+        parameters:
+          size: L
+      response:
+        status: "200"
+        mediaType: application/json
+        body:
+          - name: Millefeuille
+            price: 4.1

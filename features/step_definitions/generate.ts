@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { Then, When } from '@cucumber/cucumber';
 import { parse } from 'yaml';
@@ -28,14 +28,14 @@ When('the tester generates the examples of the folder', function (this: ToolWorl
   this.runTool('generate', this.features(), '--out', this.output());
 });
 
-Then(
-  'the generated {string} says the same as {string}',
-  function (this: ToolWorld, generated: string, expected: string) {
-    const file = join(this.output(), generated);
-    assert.ok(existsSync(file), `${generated} was not generated:\n${this.terminal.everything()}`);
-    assert.deepEqual(readYaml(file), readYaml(expected));
-  },
-);
+Then('the generated files are the ones of {string}', function (this: ToolWorld, expected: string) {
+  const names = readdirSync(expected).toSorted();
+  assert.deepEqual(this.generatedFiles().toSorted(), names, this.terminal.everything());
+  for (const name of names) {
+    assert.deepEqual(readYaml(join(this.output(), name)), readYaml(join(expected, name)), name);
+    assert.ok(this.terminal.printed.includes(`wrote ${join(this.output(), name)}`), this.terminal.everything());
+  }
+});
 
 Then(
   'the example {string} of {string} sends the body {}',
@@ -66,28 +66,30 @@ Then('the tool warns {string}', function (this: ToolWorld, warning: string) {
 });
 
 Then(
-  'the tool says it wrote {string} and {string}',
-  function (this: ToolWorld, first: string, second: string) {
-    for (const name of [first, second]) {
-      assert.ok(this.terminal.printed.includes(`wrote ${join(this.output(), name)}`), this.terminal.everything());
-    }
-  },
-);
-
-Then(
   'the example {string} of {string} is:',
   function (this: ToolWorld, example: string, operation: string, expected: string) {
     assert.deepEqual(generatedExamples(this).operations[operation]?.[example], JSON.parse(expected));
   },
 );
 
+function dispatcherOf(world: ToolWorld, operation: string): unknown {
+  const metadata: { operations: Record<string, unknown> } = parse(
+    readFileSync(join(world.output(), 'pastry-metadata.yaml'), 'utf8'),
+  );
+  return metadata.operations[operation];
+}
+
 Then(
   'the dispatcher of {string} is {string} with the rules {string}',
   function (this: ToolWorld, operation: string, dispatcher: string, rules: string) {
-    const metadata: { operations: Record<string, unknown> } = parse(
-      readFileSync(join(this.output(), 'pastry-metadata.yaml'), 'utf8'),
-    );
-    assert.deepEqual(metadata.operations[operation], { dispatcher, dispatcherRules: rules });
+    assert.deepEqual(dispatcherOf(this, operation), { dispatcher, dispatcherRules: rules });
+  },
+);
+
+Then(
+  'the dispatcher of {string} is {string} with the rules:',
+  function (this: ToolWorld, operation: string, dispatcher: string, rules: string) {
+    assert.deepEqual(dispatcherOf(this, operation), { dispatcher, dispatcherRules: rules });
   },
 );
 

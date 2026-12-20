@@ -1,0 +1,19 @@
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIMetadata
+metadata:
+  name: loyalty
+  version: 1.0.0
+operations:
+  POST /quotes:
+    dispatcher: JS
+    dispatcherRules: |-
+      var body = {};
+      try { body = JSON.parse(mockRequest.requestContent()); } catch (e) {}
+      function header(name) { var values = mockRequest.getRequestHeader(name); return values.length > 0 ? values[0] : undefined; }
+      function query(name) { var values = (mockRequest.getRequest().parameters || {})[name]; return values && values.length > 0 ? values[0] : undefined; }
+      function field(path) { return path.reduce(function (node, key) { return node == null ? undefined : node[key]; }, body); }
+      if (header("X-Customer") === "c-042" && query("shop") === "lille" && field(["pastry"]) === "Eclair") return "devis-1";
+      if (header("X-Customer") === "c-042" && query("shop") === "lille" && field(["pastry"]) === "Chou") return "devis-2";
+      if (header("X-Customer") === "c-117" && query("shop") === "lille" && field(["pastry"]) === "Eclair") return "devis-3";
+      if (header("X-Customer") === "c-042" && query("shop") === "paris" && field(["pastry"]) === "Eclair") return "devis-4";
+      return "devis-1";

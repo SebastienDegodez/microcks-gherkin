@@ -2,12 +2,16 @@ Feature: Generate Microcks examples from tagged scenarios
   A tester runs generate on a folder of tagged .feature files and gets the
   APIExamples and APIMetadata files that Microcks imports.
 
-  Scenario: S1 The Pastry example gives what its expected folder holds
-    When the tester generates the examples of "examples/pastry-rest/features"
-    Then the generated "pastry-examples.yaml" says the same as "examples/pastry-rest/expected/pastry-examples.yaml"
-    And the generated "pastry-metadata.yaml" says the same as "examples/pastry-rest/expected/pastry-metadata.yaml"
-    And the tool says it wrote "pastry-examples.yaml" and "pastry-metadata.yaml"
+  Scenario Outline: S1 Each example of the repository gives what its expected folder holds
+    When the tester generates the examples of "examples/<example>/features"
+    Then the generated files are the ones of "examples/<example>/expected"
     And the tool ends with exit code 0
+
+    Examples: one example per dispatcher
+      | example     |
+      | pastry-rest |
+      | catalog-rest |
+      | loyalty-rest |
 
   Scenario: S2 Columns are named in the business language
     Given the feature file "commandes/commande.feature":
@@ -56,7 +60,7 @@ Feature: Generate Microcks examples from tagged scenarios
         Scenario: A customer orders
           Given Claire orders a Millefeuille
 
-        @post(/orders) @status(201) @no-example
+        @post(/orders) @status(201) @no-example @smoke
         Scenario: A customer orders again
           Given Claire orders a Millefeuille again
       """
@@ -136,6 +140,9 @@ Feature: Generate Microcks examples from tagged scenarios
 
         @api({"name":"pastry","version":"2.0.0"})
         Rule: Orders are sent by post
+
+          Background:
+            Given the shop is open
 
           @operation:POST_/orders @status(201)
           @request({"body":{"pastry":"<pastry>"}})
@@ -221,3 +228,57 @@ Feature: Generate Microcks examples from tagged scenarios
     When the tester generates the examples of the folder
     Then the generated files are "bakery-examples.yaml, pastry-examples.yaml"
     And the tool warns "GET /pastries: no request value tells list-1, list-2 and list-3 apart, so no dispatcher is set"
+
+  Scenario Outline: S11 Each HTTP verb tag names its operation
+    Given the feature file "pastry.feature":
+      """
+      @api({"name":"pastry","version":"2.0.0"})
+      Feature: Handle a pastry
+
+        <tag>
+        Scenario: A customer handles a pastry
+          Given a customer handles a pastry
+      """
+    When the tester generates the examples of the folder
+    Then "<operation>" has only the examples "A customer handles a pastry"
+
+    Examples:
+      | tag                       | operation              |
+      | @get(/pastries/{name})    | GET /pastries/{name}   |
+      | @post(/pastries)          | POST /pastries         |
+      | @put(/pastries/{name})    | PUT /pastries/{name}   |
+      | @patch(/pastries/{name})  | PATCH /pastries/{name} |
+      | @delete(/pastries/{name}) | DELETE /pastries/{name} |
+      | @head(/pastries)          | HEAD /pastries         |
+      | @options(/pastries)       | OPTIONS /pastries      |
+
+  Scenario: S12 A script combines the values when no single one tells the examples apart
+    Given the feature file "order.feature":
+      """
+      @api({"name":"pastry","version":"2.0.0"}) @post(/orders)
+      @request({"headers":{"X-Customer":"<customer>"},"query":{"shop":"<shop>"},"body":{"pastry":"<pastry>","box":{"size":"<size:int>"}}})
+      Feature: Order a pastry
+
+        Scenario Outline: A customer orders
+          Given <customer> orders a <pastry>
+
+          @example(order)
+          Examples:
+            | customer | shop  | pastry | size |
+            | c-1      | lille | Eclair | 1    |
+            | c-1      | lille | Chou   | 1    |
+            | c-2      | lille | Eclair | 1    |
+      """
+    When the tester generates the examples of the folder
+    Then the dispatcher of "POST /orders" is "JS" with the rules:
+      """
+      var body = {};
+      try { body = JSON.parse(mockRequest.requestContent()); } catch (e) {}
+      function header(name) { var values = mockRequest.getRequestHeader(name); return values.length > 0 ? values[0] : undefined; }
+      function query(name) { var values = (mockRequest.getRequest().parameters || {})[name]; return values && values.length > 0 ? values[0] : undefined; }
+      function field(path) { return path.reduce(function (node, key) { return node == null ? undefined : node[key]; }, body); }
+      if (header("X-Customer") === "c-1" && field(["pastry"]) === "Eclair") return "order-1";
+      if (header("X-Customer") === "c-1" && field(["pastry"]) === "Chou") return "order-2";
+      if (header("X-Customer") === "c-2" && field(["pastry"]) === "Eclair") return "order-3";
+      return "order-1";
+      """
