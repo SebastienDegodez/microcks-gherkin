@@ -6,6 +6,10 @@ Humans: start with [README.md](README.md).
 
 `npm ci` · `npm run lint` · `npm test` · `npm run build`
 
+Check an example against a real Microcks (`docker run -p 8585:8080` the
+image pinned in `.github/workflows/ci.yml`):
+`node scripts/microcks-check.mjs examples/<name>`
+
 Work is done when `npm run lint` and `npm test` pass.
 
 ## Rules

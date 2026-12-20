@@ -8,15 +8,18 @@ on:
 permissions:
   contents: read
 
+env:
+  MICROCKS_IMAGE: microcks/microcks-uber:1.16.0@sha256:0e487a792d542595fe718ec278d22ad9f5f954bb2d84446388d570ca4452b618
+
 jobs:
   build:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node: [22, 24]
+        node: ['22.24.0', '24.24.0']
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
           cache: npm
@@ -31,3 +34,23 @@ jobs:
           npm install ./sebastiendegodez-microcks-gherkin-*.tgz
           npx microcks-gherkin schema > tags.schema.json
           node -e "JSON.parse(require('fs').readFileSync('tags.schema.json','utf8'))"
+
+  microcks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.24.0'
+          cache: npm
+      - run: npm ci
+      - name: Start Microcks
+        run: |
+          docker run -d --name microcks -p 8585:8080 "$MICROCKS_IMAGE"
+          for i in $(seq 1 60); do curl -sf http://localhost:8585/api/health && exit 0; sleep 2; done
+          docker logs microcks; exit 1
+      - name: Import every example and replay it against the mock
+        run: |
+          for example in examples/*/; do
+            node scripts/microcks-check.mjs "$example" http://localhost:8585
+          done

@@ -67,7 +67,8 @@ Given(
 When('the tag is checked against the published schema', function (this: ToolWorld) {
   this.runTool('schema');
   assert.equal(this.terminal.printed.length, 1, 'the tool printed no schema');
-  const schema = JSON.parse(this.terminal.printed.join('')) as object;
+  const schema: unknown = JSON.parse(this.terminal.printed.join(''));
+  assert.ok(typeof schema === 'object' && schema !== null, 'the schema is not a JSON object');
   const validate = new Ajv2020({ allErrors: true, strict: true }).compile(schema);
   this.accepted = validate(this.tagDocument);
 });
