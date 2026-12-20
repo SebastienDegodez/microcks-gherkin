@@ -31,6 +31,8 @@ Feature: Publish the tag grammar
       | subscribe | "oven/batches"                        |
       | publish   | "oven/batches"                        |
       | rpc       | "PlaceOrder"                          |
+      | query     | "allPastries"                         |
+      | mutation  | "orderPastry"                         |
 
     Examples: Request and response templates
       | tag      | argument                                                                   |
@@ -69,3 +71,5 @@ Feature: Publish the tag grammar
       | send     | "announce batch"                                | a tag has no whitespace      |
       | rpc      | "PastryService/PlaceOrder"                      | a method name, not a path    |
       | rpc      | "Place Order"                                   | a tag has no whitespace      |
+      | query    | "pastry(name)"                                  | a GraphQL field name only    |
+      | mutation | "order-pastry"                                  | not a GraphQL name           |

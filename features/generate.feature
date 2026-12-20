@@ -22,6 +22,10 @@ Feature: Generate Microcks examples from tagged scenarios
       | example     |
       | pastry-grpc |
 
+    Examples: GraphQL
+      | example        |
+      | pastry-graphql |
+
   Scenario: S2 Columns are named in the business language
     Given the feature file "commandes/commande.feature":
       """
@@ -388,3 +392,78 @@ Feature: Generate Microcks examples from tagged scenarios
       | @request({"body":{},"path":{"name":"Eclair"}}) |
       | @request({"headers":{"X-Customer":"c-042"}})   |
       | @response({"headers":{"X-Trace":"t-1"}})       |
+
+  Scenario Outline: S17 A GraphQL tag names its operation as the schema does, its variables choose the example
+    Given the feature file "pastry.feature":
+      """
+      @api({"name":"pastry","version":"2.0.0"})
+      Feature: Look at a pastry
+
+        <tag> @request({"body":{"variables":{"name":"<name>"}}})
+        @response({"body":{"data":{"<operation>":{"name":"<name>"}}}})
+        Scenario Outline: A customer looks at a pastry
+          Given a customer looks at the <name>
+
+          @example(look)
+          Examples:
+            | name       |
+            | Eclair     |
+            | Tartelette |
+      """
+    When the tester generates the examples of the folder
+    Then the example "look-2" of "<operation>" is:
+      """
+      {"request":{"body":{"variables":{"name":"Tartelette"}}},
+       "response":{"status":"200","mediaType":"application/json","body":{"data":{"<operation>":{"name":"Tartelette"}}}}}
+      """
+    And the dispatcher of "<operation>" is "QUERY_ARGS" with the rules "name"
+
+    Examples:
+      | tag                    | operation   |
+      | @query(pastry)         | pastry      |
+      | @mutation(orderPastry) | orderPastry |
+
+  Scenario: S18 GraphQL examples told apart only by a combination of values get no dispatcher
+    Given the feature file "order.feature":
+      """
+      @api({"name":"pastry","version":"2.0.0"})
+      Feature: Order a pastry
+
+        @mutation(orderPastry)
+        @request({"body":{"variables":{"order":{"pastry":"<pastry>","quantity":"<qty:int>"}}}})
+        Scenario Outline: A customer orders
+          Given a customer orders <qty> <pastry>
+
+          @example(order)
+          Examples:
+            | pastry | qty |
+            | Eclair | 1   |
+            | Eclair | 2   |
+            | Chou   | 1   |
+      """
+    When the tester generates the examples of the folder
+    Then the tool warns "orderPastry: no request value tells order-1, order-2 and order-3 apart, so no dispatcher is set"
+    And no "pastry-metadata.yaml" is generated
+    And the tool ends with exit code 0
+
+  Scenario Outline: S19 A GraphQL operation answers in its body only
+    Given the feature file "pastry.feature":
+      """
+      @api({"name":"pastry","version":"2.0.0"})
+      Feature: Look at a pastry
+
+        @query(pastry) <tags>
+        Scenario: A customer looks at a pastry
+          Given a customer looks at a pastry
+      """
+    When the tester generates the examples of the folder
+    Then the tool reports "pastry.feature:5:1 A customer looks at a pastry: <problem>"
+    And no file is generated
+
+    Examples:
+      | tags                                      | problem                                                                         |
+      | @status(201)                              | a GraphQL operation takes no path, query, @status or @media: all is in the body |
+      | @media(application/graphql-response+json) | a GraphQL operation takes no path, query, @status or @media: all is in the body |
+      | @request({"path":{"name":"Eclair"}})      | a GraphQL operation takes no path, query, @status or @media: all is in the body |
+      | @request({"query":{"name":"Eclair"}})     | a GraphQL operation takes no path, query, @status or @media: all is in the body |
+      | @message({"payload":{}})                  | @message is for an event (@send, @subscribe…), not @post…                       |

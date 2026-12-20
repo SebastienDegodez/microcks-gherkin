@@ -1,0 +1,13 @@
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIMetadata
+metadata:
+  name: pastry-graphql
+  version: 1.0.0
+operations:
+  pastry:
+    dispatcher: QUERY_ARGS
+    dispatcherRules: name
+  orderPastry:
+    dispatcher: JSON_BODY
+    dispatcherRules: |-
+      {"exp": "/order/quantity", "operator": "equals", "cases": {"2": "order-accepted-1", "0": "order-refused-1", "default": "order-accepted-1"}}
