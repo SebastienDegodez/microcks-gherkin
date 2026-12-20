@@ -208,7 +208,7 @@ Feature: Generate Microcks examples from tagged scenarios
       | api                                       | operation      | problem                                                   |
       | @api({"name":"pastry","version":"2.0.0"}) | @post(/orders) | <colour> is not a column of the Examples table            |
       |                                           | @post(/orders) | no @api says which API this example belongs to            |
-      | @api({"name":"pastry","version":"2.0.0"}) |                | no @get, @post… says which operation this example exercises |
+      | @api({"name":"pastry","version":"2.0.0"}) |                | no @get, @post, @send… says which operation this example exercises |
 
   Scenario: S10 Each API gets its own files, and the warning names every example
     Given the feature file "apis.feature":

@@ -26,7 +26,7 @@ export function toolTag(tag: Tag): ToolTag | undefined {
   return undefined;
 }
 
-const jsonTags = new Set(['api', 'request', 'response', 'values', 'dispatch']);
+const jsonTags = new Set(['api', 'request', 'response', 'message', 'values', 'dispatch']);
 const numberTags = new Set(['status']);
 
 /**

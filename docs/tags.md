@@ -23,6 +23,9 @@ special case is one more `Examples` block, never one row.
 | `@api({"name":"pastry","version":"2.0.0"})` | JSON | Microcks API name and version |
 | `@get(/pastries/{name})`, `@post(/orders)`, `@put`, `@patch`, `@delete`, `@head`, `@options` | path | The operation the scenario exercises |
 | `@operation:POST_/orders` | `VERB_/path` | Older form of the above, still accepted |
+| `@send(announceBatch)`, `@receive(…)` | AsyncAPI 3 operation | The event's operation |
+| `@subscribe(orders/placed)`, `@publish(…)` | AsyncAPI 2 channel | The event's operation |
+| `@message({…})` | JSON: `headers`, `payload` | Event template, for an event operation only |
 | `@request({…})` | JSON: `path`, `query`, `headers`, `body` | Request template |
 | `@response({…})` | JSON: `status`, `mediaType`, `headers`, `body` | Response template |
 | `@status(422)` | HTTP status | Shorthand for `@response({"status":422})` |
@@ -76,6 +79,18 @@ They merge, as if written as one JSON. These two are the same:
 `@example(order-accepted)` names the examples of a block `order-accepted-1`,
 `order-accepted-2`…; without it, the scenario name is used the same way. A
 plain scenario (no Examples) takes the name as is.
+
+## Events
+
+An event operation (`@send`, `@receive`, `@subscribe`, `@publish`) takes
+`@message`, never `@request`, `@response` or `@status`; a request-response
+operation never takes `@message`. Each row gives one event. Microcks
+publishes every event of an operation in turn, so events get no dispatcher.
+
+| Protocol | Example |
+|---|---|
+| WebSocket (AsyncAPI 3, `@send`) | [oven-websocket](../examples/oven-websocket) |
+| Kafka (AsyncAPI 2, `@subscribe`) | [orders-kafka](../examples/orders-kafka) |
 
 ## Dispatcher
 

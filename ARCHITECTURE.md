@@ -44,7 +44,13 @@ dispatcher is deduced only from what tells the examples apart (path, then
 query, then one body value, then a script that combines headers, query and
 body values); when nothing does, `generate` warns and sets none.
 
-**Each dispatcher has its example.** `examples/` holds one folder per case,
+**An event is a message, not an exchange.** `@send`, `@subscribe`… name
+the operation as Microcks does (`SEND announceBatch`, `SUBSCRIBE
+orders/placed`) and `@message` gives headers and payload. Events get no
+dispatcher: Microcks publishes each one in turn.
+
+**Each dispatcher and each event protocol has its example.** `examples/` holds one folder per case,
 files only: the contract, the `.feature` files and an `expected/` folder
 written by hand. The tests compare `generate` with `expected/`, and the CI
-imports the output into a real Microcks and replays every example.
+imports the output into a real Microcks, replays every request and listens
+to every event (WebSocket, Kafka).

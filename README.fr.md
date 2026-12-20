@@ -11,7 +11,7 @@ Taguez les `.feature` que vous avez déjà, et obtenez les `APIExamples` et
 `APIMetadata` de [Microcks](https://microcks.io), sans écrire une ligne de YAML.
 
 > **Tout début.** Le REST marche déjà : `lint` et `generate`, vérifiés en CI
-> en important le résultat dans un vrai Microcks. AsyncAPI et GraphQL suivent.
+> en important le résultat dans un vrai Microcks. Les événements AsyncAPI aussi ; GraphQL suit.
 
 ## Vous écrivez
 
@@ -102,7 +102,7 @@ complète (en anglais) : [docs/tags.md](docs/tags.md).
 | API | État |
 |---|---|
 | REST (OpenAPI) | prêt : exemples par [chemin et query](examples/catalog-rest), [corps](examples/pastry-rest), [script](examples/loyalty-rest) |
-| AsyncAPI sur WebSocket et Kafka | prévu |
+| AsyncAPI | prêt : événements sur [WebSocket](examples/oven-websocket) et [Kafka](examples/orders-kafka) |
 | GraphQL | prévu |
 
 ## Pour qui

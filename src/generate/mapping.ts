@@ -10,6 +10,7 @@ export interface Mapping {
   readonly operation?: { readonly method: string; readonly path: string };
   readonly request?: Record<string, Json>;
   readonly response?: Record<string, Json>;
+  readonly message?: Record<string, Json>;
   readonly values?: Record<string, Record<string, Json>>;
   readonly example?: string;
   readonly dispatch?: { readonly dispatcher: string; readonly dispatcherRules?: string };
@@ -17,6 +18,8 @@ export interface Mapping {
 }
 
 const verbs = new Set(['get', 'post', 'put', 'patch', 'delete', 'head', 'options']);
+/** AsyncAPI actions: Microcks names their operations "SEND name", "SUBSCRIBE channel"… */
+export const eventVerbs = new Set(['SEND', 'RECEIVE', 'SUBSCRIBE', 'PUBLISH']);
 
 
 /** Objects merge key by key; anything else is replaced by the later value. */
@@ -28,7 +31,7 @@ export function deepMerge(base: unknown, later: unknown): unknown {
 }
 
 function fragment(name: string, value: unknown): Record<string, unknown> {
-  if (verbs.has(name)) return { operation: { method: name.toUpperCase(), path: value } };
+  if (verbs.has(name) || eventVerbs.has(name.toUpperCase())) return { operation: { method: name.toUpperCase(), path: value } };
   switch (name) {
     case 'operation': {
       const [method, ...path] = String(value).split('_');

@@ -2,6 +2,7 @@ import type { Diagnostic } from '../shared/diagnostic.js';
 import { isRecord } from '../shared/json.js';
 import type { Case } from './cases.js';
 import { deduceDispatch, type Exchange } from './dispatcher.js';
+import { eventVerbs, type Mapping } from './mapping.js';
 import { resolve } from './templates.js';
 
 type Document = Record<string, unknown>;
@@ -20,6 +21,7 @@ export interface Generated {
 interface Example extends Exchange {
   readonly api: { readonly name: string; readonly version: string };
   readonly operation: string;
+  readonly event: boolean;
   readonly dispatch: Case['mapping']['dispatch'];
   readonly content: Document;
 }
@@ -34,10 +36,15 @@ function withoutEmpty(entries: Record<string, unknown>): Document {
   );
 }
 
-function exampleOf(example: Case): Example {
-  const { mapping, row } = example;
-  if (!mapping.api) throw new Error('no @api says which API this example belongs to');
-  if (!mapping.operation) throw new Error('no @get, @post… says which operation this example exercises');
+function eventOf(mapping: Mapping, row: Case['row']): Document {
+  if (mapping.request ?? mapping.response) throw new Error('an event takes @message, not @request, @response or @status');
+  if (!mapping.message) throw new Error('no @message says what the event carries');
+  const message = record(resolve(mapping.message, row, mapping.values ?? {}));
+  return { eventMessage: withoutEmpty({ headers: message['headers'], payload: message['payload'] }) };
+}
+
+function exchangeOf(mapping: Mapping, row: Case['row']): Omit<Exchange, 'name'> & { content: Document } {
+  if (mapping.message) throw new Error('@message is for an event (@send, @subscribe…), not @post…');
   const translations = mapping.values ?? {};
   const request = record(resolve(mapping.request ?? {}, row, translations));
   const response = record(resolve(mapping.response ?? {}, row, translations));
@@ -57,15 +64,29 @@ function exampleOf(example: Case): Example {
     }),
   };
   return {
-    name: example.name,
-    api: mapping.api,
-    operation: `${mapping.operation.method} ${mapping.operation.path}`,
-    dispatch: mapping.dispatch,
     pathParameters,
     queryParameters,
     headers: record(request['headers']),
     body: request['body'],
     content: withoutEmpty(content),
+  };
+}
+
+function exampleOf(example: Case): Example {
+  const { mapping, row } = example;
+  if (!mapping.api) throw new Error('no @api says which API this example belongs to');
+  if (!mapping.operation) throw new Error('no @get, @post, @send… says which operation this example exercises');
+  const event = eventVerbs.has(mapping.operation.method);
+  const exchange = event
+    ? { pathParameters: {}, queryParameters: {}, headers: {}, body: undefined, content: eventOf(mapping, row) }
+    : exchangeOf(mapping, row);
+  return {
+    ...exchange,
+    name: example.name,
+    api: mapping.api,
+    operation: `${mapping.operation.method} ${mapping.operation.path}`,
+    event,
+    dispatch: mapping.dispatch,
   };
 }
 
@@ -108,7 +129,7 @@ export function microcksFiles(cases: readonly Case[]): Generated {
       const forced = exchanges.find((example) => example.dispatch)?.dispatch;
       if (forced) {
         dispatchers[operation] = forced;
-      } else if (exchanges.length > 1) {
+      } else if (exchanges.length > 1 && !exchanges[0].event) {
         const dispatch = deduceDispatch(exchanges);
         if (dispatch) dispatchers[operation] = dispatch;
         else warnings.push(`${operation}: no request value tells ${list(exchanges.map(({ name }) => name))} apart, so no dispatcher is set`);
