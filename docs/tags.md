@@ -81,9 +81,17 @@ plain scenario (no Examples) takes the name as is.
 
 Without `@dispatch`, the dispatcher of an operation is deduced from what
 tells its examples apart, in this order: the path parameters
-(`URI_PARTS`), the query parameters (`URI_PARAMS`), then the first body
-value that differs in every example (`JSON_BODY`). When nothing does,
-`generate` warns and sets no dispatcher: it never invents one.
+(`URI_PARTS`), the query parameters (`URI_PARAMS`), the first body value
+that differs in every example (`JSON_BODY`), then a script (`JS`) that
+combines every header, query parameter and body value that varies. When even
+that combination does not tell them apart, `generate` warns and sets no
+dispatcher: it never invents one.
+
+| Dispatcher | Example |
+|---|---|
+| `URI_PARTS`, `URI_PARAMS` | [catalog-rest](../examples/catalog-rest) |
+| `JSON_BODY` | [pastry-rest](../examples/pastry-rest) |
+| `JS` | [loyalty-rest](../examples/loyalty-rest) |
 
 ## What a tag cannot hold
 

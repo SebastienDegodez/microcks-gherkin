@@ -1,0 +1,50 @@
+# Architecture
+
+```text
+.feature files ──► read tags ──► merge per example ──► resolve the Examples rows ──► APIExamples
+  (Gherkin)        (lint)        (Examples > Scenario      (constants, <column>,        + APIMetadata
+                                   > Rule > Feature)         translations, types)        (dispatcher)
+```
+
+## Slices
+
+One folder per command under `src/`: `tag-schema/`, `lint/`, `generate/`.
+A slice never imports another one; what they share (reading `.feature`
+files, parsing and checking tags, diagnostics) lives in `src/shared/`.
+`src/cli/` only routes a command to its slice.
+
+## Choices that shape the tool
+
+**The tags carry the whole mapping.** Everything `generate` needs is read
+from English tags in the `.feature` files, with a JSON argument where a
+structure is needed. There is no side file: the scenario and its mock are
+reviewed together, and any team that writes Gherkin can use the tool.
+Test runners ignore tags they don't know, so tags never change a test run.
+
+- Rejected: a side mapping file (it drifts from the scenarios), reading
+  `Then` steps with patterns (wording varies by team and language), one tag
+  per field such as `@body.pastry(...)` (an ad hoc path syntax where JSON
+  already has a schema language).
+
+**Tags of the same name merge into one JSON.** Objects merge key by key,
+every other value (arrays too) is replaced. The most precise level wins
+(`Examples` > `Scenario` > `Rule` > `Feature`), and the last tag written
+wins within a level. A long JSON can thus be split into short tags.
+
+**Gherkin limits what a tag holds.** No whitespace, no `@`, and ` #` starts
+a comment: such text comes from a table cell or a JSON escape (`\u0020`).
+A tag reaches an `Examples` block, never a single row.
+
+**The grammar is published.** [docs/tags.md](docs/tags.md) for people,
+[schemas/tags.schema.json](schemas/tags.schema.json) for editors and agents;
+`lint` checks tags against that schema.
+
+**The tool never invents.** A value comes from the tags or a table cell. A
+dispatcher is deduced only from what tells the examples apart (path, then
+query, then one body value, then a script that combines headers, query and
+body values); when nothing does, `generate` warns and sets none.
+
+**Each dispatcher has its example.** `examples/` holds one folder per case,
+files only: the contract, the `.feature` files and an `expected/` folder
+written by hand. The tests compare `generate` with `expected/`, and the CI
+imports the output into a real Microcks and replays every example.

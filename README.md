@@ -100,7 +100,7 @@ Tags of the same name merge, and the most precise one wins. Full grammar:
 
 | API | Status |
 |---|---|
-| REST (OpenAPI) | ready: [example](examples/pastry-rest) |
+| REST (OpenAPI) | ready: examples by [path and query](examples/catalog-rest), [body](examples/pastry-rest), [script](examples/loyalty-rest) |
 | AsyncAPI over WebSocket and Kafka | planned |
 | GraphQL | planned |
 

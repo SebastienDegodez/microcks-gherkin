@@ -101,7 +101,7 @@ complète (en anglais) : [docs/tags.md](docs/tags.md).
 
 | API | État |
 |---|---|
-| REST (OpenAPI) | prêt : [exemple](examples/pastry-rest) |
+| REST (OpenAPI) | prêt : exemples par [chemin et query](examples/catalog-rest), [corps](examples/pastry-rest), [script](examples/loyalty-rest) |
 | AsyncAPI sur WebSocket et Kafka | prévu |
 | GraphQL | prévu |
 

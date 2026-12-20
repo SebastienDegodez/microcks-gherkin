@@ -1,17 +1,18 @@
 # AGENTS.md
 
-Humans: start with [README.md](README.md).
+Humans: start with [README.md](README.md). How the tool is built and why:
+[ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Commands
 
-`npm ci` · `npm run lint` · `npm test` · `npm run build`
+`npm ci` · `npm run lint` · `npm test` · `npm run mutation` · `npm run build`
 
 Check an example against a real Microcks, as `.github/workflows/ci.yml`
 does: start `microcks/microcks-uber` on port 8585, `generate` the example,
 import the contract and the output with the Microcks CLI (`microcks import`),
 then `node scripts/microcks-replay.mjs <output-folder>`.
 
-Work is done when `npm run lint` and `npm test` pass.
+Work is done when `npm run lint`, `npm test` and `npm run mutation` pass.
 
 ## Rules
 
@@ -30,8 +31,10 @@ Work is done when `npm run lint` and `npm test` pass.
   something a user sees; otherwise simplify the code.
 - The tag grammar is [docs/tags.md](docs/tags.md) and
   [schemas/tags.schema.json](schemas/tags.schema.json): change both together.
-- A choice that is hard to undo gets an ADR in `docs/adr/`. ADRs never link
-  to an issue or a pull request.
+- A choice that changes how the tool works is written in
+  [ARCHITECTURE.md](ARCHITECTURE.md), with what was rejected. Never link an
+  issue or a pull request there.
+- Every dispatcher `generate` can deduce has its folder under `examples/`.
 - `README.md` and `README.fr.md` change together. No version numbers in
   Markdown: `package.json` is the truth.
 - When a rule of the business is not written anywhere, stop and ask; never
