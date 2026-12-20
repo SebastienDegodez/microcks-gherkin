@@ -6,9 +6,10 @@ Humans: start with [README.md](README.md).
 
 `npm ci` · `npm run lint` · `npm test` · `npm run build`
 
-Check an example against a real Microcks: start `microcks/microcks-uber` on
-port 8585, import the example with the Microcks CLI (`microcks import`, as in
-`.github/workflows/ci.yml`), then `node scripts/microcks-replay.mjs examples/<name>`.
+Check an example against a real Microcks, as `.github/workflows/ci.yml`
+does: start `microcks/microcks-uber` on port 8585, `generate` the example,
+import the contract and the output with the Microcks CLI (`microcks import`),
+then `node scripts/microcks-replay.mjs <output-folder>`.
 
 Work is done when `npm run lint` and `npm test` pass.
 
@@ -23,7 +24,8 @@ Work is done when `npm run lint` and `npm test` pass.
 - A constructor takes fewer than 7 parameters.
 - Tests run in process, through `run()` or a slice's entry point. No network.
 - Examples under `examples/` are files only (contract, `.feature`,
-  `expected/`), never test code.
+  `expected/`), never test code. `expected/` is written by hand before the
+  code that generates it.
 - A surviving mutant is not fixed by adding a test unless that test checks
   something a user sees; otherwise simplify the code.
 - The tag grammar is [docs/tags.md](docs/tags.md) and

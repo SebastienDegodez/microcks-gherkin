@@ -4,6 +4,12 @@ The tags microcks-gherkin reads in a `.feature` file. The machine-readable
 form is [`schemas/tags.schema.json`](../schemas/tags.schema.json), also
 printed by `microcks-gherkin schema`.
 
+## Which tags are read
+
+A tag with an argument in parentheses (`@name(…)`), `@no-example` and
+`@operation:VERB_/path` belong to microcks-gherkin; `lint` checks them all.
+Any other tag (`@smoke`, `@wip`…) belongs to the team and is left alone.
+
 ## Where a tag goes
 
 On the `Feature`, a `Rule`, a `Scenario` / `Scenario Outline`, or an
@@ -42,7 +48,11 @@ argument as its value: `@status(201)` is `{"status": 201}`,
 | Typed without contract | `"quantity":"<qty:int>"` | `3`, not `"3"` |
 
 Types are `string`, `int`, `number` and `boolean`. One column may feed
-several fields, in the request and in the response.
+several fields, in the request and in the response. Columns are named in
+the team's language: `<quantité:int>` is fine.
+
+Without `@status`, the response is `200`. With a body and no `@media`, the
+media type is `application/json`.
 
 ## Several tags of the same name
 
@@ -60,6 +70,20 @@ They merge, as if written as one JSON. These two are the same:
 - At the same level, the last tag written wins.
 - A shorthand is its long form: `@status(422)` and
   `@response({"status":422})` follow the same rules.
+
+## Example names
+
+`@example(order-accepted)` names the examples of a block `order-accepted-1`,
+`order-accepted-2`…; without it, the scenario name is used the same way. A
+plain scenario (no Examples) takes the name as is.
+
+## Dispatcher
+
+Without `@dispatch`, the dispatcher of an operation is deduced from what
+tells its examples apart, in this order: the path parameters
+(`URI_PARTS`), the query parameters (`URI_PARAMS`), then the first body
+value that differs in every example (`JSON_BODY`). When nothing does,
+`generate` warns and sets no dispatcher: it never invents one.
 
 ## What a tag cannot hold
 

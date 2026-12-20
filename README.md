@@ -10,8 +10,8 @@
 Tag the `.feature` files you already have, and get [Microcks](https://microcks.io)
 `APIExamples` and `APIMetadata` out of them, without writing a line of YAML.
 
-> **Early days.** The tag grammar and its JSON schema are ready.
-> `lint` and `generate` are being built, example by example.
+> **Early days.** REST works today: `lint` and `generate`, checked in CI by
+> importing the output into a real Microcks. AsyncAPI and GraphQL come next.
 
 ## You write
 
@@ -53,6 +53,7 @@ operations:
           quantity: 2
       response:
         status: "201"
+        mediaType: application/json
         body:
           id: CMD-0042
           status: CREATED
@@ -69,20 +70,17 @@ operations:
 - **Runs anywhere.** An npm package, no server, no platform. Cucumber and
   Reqnroll ignore the tags.
 - **Checked before generated.** Every tag follows a published JSON schema;
-  `lint` will point at the exact line.
+  `lint` points at the exact line and column.
 
 ## Try it
 
 ```sh
-npx @sebastiendegodez/microcks-gherkin schema   # the tag grammar, as JSON schema
-```
-
-Coming next:
-
-```sh
 npx @sebastiendegodez/microcks-gherkin lint features/
-npx @sebastiendegodez/microcks-gherkin generate features/ --contract openapi.yaml
+npx @sebastiendegodez/microcks-gherkin generate features/ --out mocks/
+microcks import openapi.yaml:true,mocks/pastry-examples.yaml:false,mocks/pastry-metadata.yaml:false
 ```
+
+`schema` prints the tag grammar as a JSON schema, for your editor or your agent.
 
 ## Tags at a glance
 
@@ -102,7 +100,7 @@ Tags of the same name merge, and the most precise one wins. Full grammar:
 
 | API | Status |
 |---|---|
-| REST (OpenAPI) | in progress |
+| REST (OpenAPI) | ready: [example](examples/pastry-rest) |
 | AsyncAPI over WebSocket and Kafka | planned |
 | GraphQL | planned |
 

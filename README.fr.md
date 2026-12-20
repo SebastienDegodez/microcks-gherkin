@@ -10,8 +10,8 @@
 Taguez les `.feature` que vous avez déjà, et obtenez les `APIExamples` et
 `APIMetadata` de [Microcks](https://microcks.io), sans écrire une ligne de YAML.
 
-> **Tout début.** La grammaire des tags et son schéma JSON sont prêts.
-> `lint` et `generate` se construisent, exemple après exemple.
+> **Tout début.** Le REST marche déjà : `lint` et `generate`, vérifiés en CI
+> en important le résultat dans un vrai Microcks. AsyncAPI et GraphQL suivent.
 
 ## Vous écrivez
 
@@ -54,6 +54,7 @@ operations:
           quantity: 2
       response:
         status: "201"
+        mediaType: application/json
         body:
           id: CMD-0042
           status: CREATED
@@ -70,20 +71,17 @@ operations:
 - **Fonctionne partout.** Un paquet npm, sans serveur ni plateforme. Cucumber
   et Reqnroll ignorent ces tags.
 - **Vérifié avant d'être généré.** Chaque tag suit un schéma JSON publié ;
-  `lint` montrera la ligne exacte.
+  `lint` montre la ligne et la colonne exactes.
 
 ## Essayer
 
 ```sh
-npx @sebastiendegodez/microcks-gherkin schema   # la grammaire des tags, en schéma JSON
-```
-
-À venir :
-
-```sh
 npx @sebastiendegodez/microcks-gherkin lint features/
-npx @sebastiendegodez/microcks-gherkin generate features/ --contract openapi.yaml
+npx @sebastiendegodez/microcks-gherkin generate features/ --out mocks/
+microcks import openapi.yaml:true,mocks/pastry-examples.yaml:false,mocks/pastry-metadata.yaml:false
 ```
+
+`schema` affiche la grammaire des tags en schéma JSON, pour votre éditeur ou votre agent.
 
 ## Les tags en bref
 
@@ -103,7 +101,7 @@ complète (en anglais) : [docs/tags.md](docs/tags.md).
 
 | API | État |
 |---|---|
-| REST (OpenAPI) | en cours |
+| REST (OpenAPI) | prêt : [exemple](examples/pastry-rest) |
 | AsyncAPI sur WebSocket et Kafka | prévu |
 | GraphQL | prévu |
 
