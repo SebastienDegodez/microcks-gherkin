@@ -1,5 +1,6 @@
 {
   "name": "@sebastiendegodez/microcks-gherkin",
+  "version": "0.0.0",
   "description": "Turn tagged Gherkin scenarios into Microcks APIExamples and APIMetadata.",
   "license": "Apache-2.0",
   "type": "module",
@@ -28,6 +29,7 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build",
     "lint": "eslint . && tsc --noEmit",
     "test": "NODE_OPTIONS='--import tsx' cucumber-js"
   },
