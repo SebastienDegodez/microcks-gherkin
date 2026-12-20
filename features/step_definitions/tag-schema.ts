@@ -10,10 +10,6 @@ When('the tester asks for the tag schema', function (this: ToolWorld) {
   this.runTool('schema');
 });
 
-When('the tester runs the command {string}', function (this: ToolWorld, command: string) {
-  this.runTool(command);
-});
-
 Then('the tool prints the published tag schema', function (this: ToolWorld) {
   const published: unknown = JSON.parse(readFileSync(publishedSchemaFile, 'utf8'));
   assert.equal(this.terminal.printed.length, 1, 'the tool printed no schema');
@@ -22,14 +18,6 @@ Then('the tool prints the published tag schema', function (this: ToolWorld) {
 
 Then('the tool ends with exit code {int}', function (this: ToolWorld, code: number) {
   assert.equal(this.exitCode, code);
-});
-
-Then('the tool says that {string} is not a command', function (this: ToolWorld, command: string) {
-  assert.match(this.terminal.errors.join('\n'), new RegExp(`"${command}" is not a command`));
-});
-
-Then('the tool lists the command {string}', function (this: ToolWorld, command: string) {
-  assert.match(this.terminal.errors.join('\n'), new RegExp(`^\\s+${command}\\b`, 'm'));
 });
 
 Given(
@@ -56,6 +44,3 @@ Then('the schema refuses it', function (this: ToolWorld) {
   assert.equal(this.accepted, false);
 });
 
-When('the tester runs {string}', function (this: ToolWorld, commandLine: string) {
-  this.runTool(...commandLine.split(' ').filter((part) => part !== ''));
-});

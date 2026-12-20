@@ -1,6 +1,6 @@
 import type { Tag } from '@cucumber/messages';
 import { isRecord } from '../shared/json.js';
-import { argumentValue, toolTag } from '../shared/tags.js';
+import { argumentOf, toolTag } from '../shared/tags.js';
 
 export type Json = unknown;
 
@@ -45,14 +45,13 @@ function fragment(name: string, value: unknown): Record<string, unknown> {
   }
 }
 
-/** Merges the tags of one level after another, the most precise last. */
+/** Merges the tags of one level after another, the most precise last. Tags are checked first. */
 export function mappingOf(levels: readonly (readonly Tag[])[]): Mapping {
   let merged: unknown = {};
   for (const raw of levels.flat()) {
     const tag = toolTag(raw);
     if (!tag) continue;
-    const argument = argumentValue(tag);
-    if (argument.ok) merged = deepMerge(merged, fragment(tag.name, argument.value));
+    merged = deepMerge(merged, fragment(tag.name, argumentOf(tag)));
   }
   // The tag schema was checked before: the merged tags have the Mapping shape.
   return isRecord(merged) ? merged : {};

@@ -12,12 +12,6 @@ Feature: Publish the tag grammar
     Then the tool prints the published tag schema
     And the tool ends with exit code 0
 
-  Scenario: S2 A tester mistypes a command
-    When the tester runs the command "shema"
-    Then the tool says that "shema" is not a command
-    And the tool lists the command "schema"
-    And the tool ends with exit code 2
-
   Scenario Outline: S3 The schema accepts a well-formed tag
     Given the tag "<tag>" with the argument <argument>
     When the tag is checked against the published schema

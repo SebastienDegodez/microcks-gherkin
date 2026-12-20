@@ -10,9 +10,20 @@ Feature: Check the tags before generating
       @api({"name":"pastry","version":"2.0.0"}) @smoke
       Feature: Order a pastry
 
+        Background:
+          Given the shop is open
+
         @post(/orders) @status(201) @wip
         Scenario: A customer orders
           Given Claire orders a Millefeuille
+
+        @no-example
+        Scenario: A customer orders nothing
+          Given Claire orders nothing
+      """
+    And the feature file "draft.feature":
+      """
+      # Nothing written yet
       """
     When the tester lints the folder
     Then the tool says "No problem found."

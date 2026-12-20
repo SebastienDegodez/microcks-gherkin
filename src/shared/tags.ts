@@ -29,22 +29,13 @@ export function toolTag(tag: Tag): ToolTag | undefined {
 const jsonTags = new Set(['api', 'request', 'response', 'values', 'dispatch']);
 const numberTags = new Set(['status']);
 
-export type ArgumentValue =
-  | { readonly ok: true; readonly value: unknown }
-  | { readonly ok: false; readonly problem: string };
-
-/** The argument as the schema sees it: JSON, a number, text, or true. */
-export function argumentValue(tag: ToolTag): ArgumentValue {
-  if (tag.argument === undefined) return { ok: true, value: true };
-  if (jsonTags.has(tag.name)) {
-    try {
-      return { ok: true, value: JSON.parse(tag.argument) as unknown };
-    } catch {
-      return { ok: false, problem: 'the argument is not valid JSON' };
-    }
-  }
-  if (numberTags.has(tag.name) && /^\d+$/u.test(tag.argument)) {
-    return { ok: true, value: Number(tag.argument) };
-  }
-  return { ok: true, value: tag.argument };
+/**
+ * The argument as the schema sees it: JSON, a number, text, or true.
+ * Throws a SyntaxError when a JSON argument is not valid JSON.
+ */
+export function argumentOf(tag: ToolTag): unknown {
+  if (tag.argument === undefined) return true;
+  if (jsonTags.has(tag.name)) return JSON.parse(tag.argument);
+  const number = Number(tag.argument);
+  return numberTags.has(tag.name) && Number.isInteger(number) ? number : tag.argument;
 }

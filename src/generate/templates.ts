@@ -4,23 +4,24 @@ export type Translations = Readonly<Record<string, Readonly<Record<string, unkno
 const whole = /^<([^<>:]+)(?::(string|int|number|boolean))?>$/u;
 const anywhere = /<([^<>:]+)(?::(string|int|number|boolean))?>/gu;
 
-export class MissingColumn extends Error {
-  constructor(readonly column: string) {
-    super(`<${column}> is not a column of the Examples table`);
-  }
-}
 
 function cell(row: Row, column: string, translations: Translations): unknown {
   const text = row[column];
-  if (text === undefined) throw new MissingColumn(column);
+  if (text === undefined) throw new Error(`<${column}> is not a column of the Examples table`);
   const translated = translations[column];
   return translated && Object.hasOwn(translated, text) ? translated[text] : text;
 }
 
 function typed(value: unknown, type: string | undefined): unknown {
-  if (typeof value !== 'string' || type === undefined || type === 'string') return value;
-  if (type === 'boolean') return value === 'true';
-  return type === 'int' ? Number.parseInt(value, 10) : Number(value);
+  switch (type) {
+    case 'int':
+    case 'number':
+      return Number(value);
+    case 'boolean':
+      return value === 'true';
+    default:
+      return value;
+  }
 }
 
 /** Replaces every <column> of a template by the row's cell. */

@@ -31,10 +31,13 @@
     "build": "tsc -p tsconfig.build.json",
     "prepack": "npm run build",
     "lint": "oxlint --type-aware --deny-warnings && tsc --noEmit",
-    "test": "NODE_OPTIONS='--import tsx' cucumber-js"
+    "test": "NODE_OPTIONS='--import tsx' cucumber-js",
+    "mutation": "NODE_OPTIONS='--import tsx' stryker run"
   },
   "devDependencies": {
-    "@cucumber/cucumber": "13.3.0",
+    "@cucumber/cucumber": "12.9.0",
+    "@stryker-mutator/core": "10.2.0",
+    "@stryker-mutator/cucumber-runner": "10.2.0",
     "@types/node": "22.20.8",
     "oxlint": "1.98.0",
     "oxlint-tsgolint": "7.1.2000",
@@ -45,6 +48,7 @@
     "@cucumber/gherkin": "43.1.2",
     "@cucumber/messages": "35.0.0",
     "ajv": "8.20.0",
+    "fastest-levenshtein": "1.0.16",
     "yaml": "2.9.1"
   }
 }
