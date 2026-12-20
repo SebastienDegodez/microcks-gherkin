@@ -28,6 +28,8 @@
       "description": "@rpc(PlaceOrder): the scenario calls this method of the gRPC service, as written in the .proto.",
       "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
     },
+    "query": { "$ref": "#/$defs/field", "description": "@query(field): the scenario exercises this GraphQL query, named as in the schema's Query type." },
+    "mutation": { "$ref": "#/$defs/field", "description": "@mutation(field): the scenario exercises this GraphQL mutation, named as in the schema's Mutation type." },
     "message": { "$ref": "#/$defs/message" },
     "request": { "$ref": "#/$defs/request" },
     "response": { "$ref": "#/$defs/response" },
@@ -71,6 +73,11 @@
       "type": "string",
       "description": "An AsyncAPI operation or channel, as written in the contract.",
       "pattern": "^\\S+$"
+    },
+    "field": {
+      "type": "string",
+      "description": "A field of the GraphQL schema's Query or Mutation type.",
+      "pattern": "^[_A-Za-z][_0-9A-Za-z]*$"
     },
     "message": {
       "type": "object",

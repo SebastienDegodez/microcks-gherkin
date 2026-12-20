@@ -1,8 +1,8 @@
 import type { Diagnostic } from '../shared/diagnostic.js';
 import { isRecord } from '../shared/json.js';
 import type { Case } from './cases.js';
-import { deduceDispatch, type Exchange } from './dispatcher.js';
-import { eventVerbs, type Mapping } from './mapping.js';
+import { deduceDispatch, deduceGraphQLDispatch, type Exchange } from './dispatcher.js';
+import { eventVerbs, graphqlVerbs, type Mapping } from './mapping.js';
 import { resolve } from './templates.js';
 
 type Document = Record<string, unknown>;
@@ -22,9 +22,12 @@ interface Example extends Exchange {
   readonly api: { readonly name: string; readonly version: string };
   readonly operation: string;
   readonly event: boolean;
+  readonly graphql: boolean;
   readonly dispatch: Case['mapping']['dispatch'];
   readonly content: Document;
 }
+
+type Exchanged = Omit<Exchange, 'name'> & { content: Document };
 
 function record(value: unknown): Record<string, unknown> {
   return isRecord(value) ? value : {};
@@ -43,10 +46,8 @@ function eventOf(mapping: Mapping, row: Case['row']): Document {
   return { eventMessage: withoutEmpty({ headers: message['headers'], payload: message['payload'] }) };
 }
 
-type Content = Omit<Exchange, 'name'> & { content: Document };
-
 /** A gRPC call: Microcks takes the request and response messages as JSON bodies. */
-function rpcOf(mapping: Mapping, row: Case['row']): Content {
+function rpcOf(mapping: Mapping, row: Case['row']): Exchanged {
   const { request = {}, response = {} } = mapping;
   if (Object.keys({ ...request, ...response }).some((key) => key !== 'body')) {
     throw new Error('an rpc takes only a body in @request and @response, no path, query, headers, @status or @media');
@@ -55,7 +56,7 @@ function rpcOf(mapping: Mapping, row: Case['row']): Content {
   return { pathParameters: {}, queryParameters: {}, headers: {}, body: record(content['request'])['body'], content: withoutEmpty(content) };
 }
 
-function exchangeOf(mapping: Mapping, row: Case['row']): Content {
+function exchangeOf(mapping: Mapping, row: Case['row']): Exchanged {
   const translations = mapping.values ?? {};
   const request = record(resolve(mapping.request ?? {}, row, translations));
   const response = record(resolve(mapping.response ?? {}, row, translations));
@@ -83,6 +84,15 @@ function exchangeOf(mapping: Mapping, row: Case['row']): Content {
   };
 }
 
+/** A GraphQL exchange is told apart by its variables. */
+function graphqlOf(mapping: Mapping, exchange: Exchanged): Exchanged {
+  const { request = {}, response = {} } = mapping;
+  if ([request['path'], request['query'], response['status'], response['mediaType']].some((value) => value !== undefined)) {
+    throw new Error('a GraphQL operation takes no path, query, @status or @media: all is in the body');
+  }
+  return { ...exchange, body: record(exchange.body)['variables'] };
+}
+
 function exampleOf(example: Case): Example {
   const { mapping, row } = example;
   if (!mapping.api) throw new Error('no @api says which API this example belongs to');
@@ -91,15 +101,18 @@ function exampleOf(example: Case): Example {
   const event = eventVerbs.has(method);
   if (!event && mapping.message) throw new Error('@message is for an event (@send, @subscribe…), not @post…');
   const rpc = method === 'RPC';
+  const graphql = graphqlVerbs.has(method);
   const exchange = event
     ? { pathParameters: {}, queryParameters: {}, headers: {}, body: undefined, content: eventOf(mapping, row) }
     : (rpc ? rpcOf : exchangeOf)(mapping, row);
   return {
-    ...exchange,
+    ...(graphql ? graphqlOf(mapping, exchange) : exchange),
     name: example.name,
     api: mapping.api,
-    operation: rpc ? path : `${method} ${path}`,
+    // Microcks names a gRPC or GraphQL operation by its method or field alone.
+    operation: rpc || graphql ? path : `${method} ${path}`,
     event,
+    graphql,
     dispatch: mapping.dispatch,
   };
 }
@@ -144,7 +157,7 @@ export function microcksFiles(cases: readonly Case[]): Generated {
       if (forced) {
         dispatchers[operation] = forced;
       } else if (exchanges.length > 1 && !exchanges[0].event) {
-        const dispatch = deduceDispatch(exchanges);
+        const dispatch = (exchanges[0].graphql ? deduceGraphQLDispatch : deduceDispatch)(exchanges);
         if (dispatch) dispatchers[operation] = dispatch;
         else warnings.push(`${operation}: no request value tells ${list(exchanges.map(({ name }) => name))} apart, so no dispatcher is set`);
       }

@@ -88,7 +88,7 @@ jobs:
           for example in examples/*/; do
             generated="$RUNNER_TEMP/$(basename "$example")"
             npx tsx src/cli/main.ts generate "$example/features" --out "$generated"
-            contract=$(find "$example" -maxdepth 1 \( -name '*.yaml' -o -name '*.proto' \) | head -1)
+            contract=$(find "$example" -maxdepth 1 \( -name '*.yaml' -o -name '*.proto' -o -name '*.graphql' \) | head -1)
             files="$contract:true"
             for file in "$generated"/*; do files="$files,$file:false"; done
             microcks import "$files" --microcksURL http://localhost:8585/api \

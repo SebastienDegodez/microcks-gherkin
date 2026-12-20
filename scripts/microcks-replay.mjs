@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // Checks that a running Microcks serves every example of the APIExamples
 // files of a folder, once imported with the Microcks CLI with their contract.
-// Request-response examples are replayed against the mock: over HTTP, or
-// over gRPC when the contract is a .proto. Events are listened to: over
-// WebSocket on the async minion, or on Kafka through the console consumer of
-// the broker's container, as the contract's server says.
+// Request-response examples are replayed against the mock: over HTTP, over
+// gRPC when the contract is a .proto, posted as they are to the GraphQL
+// endpoint when it is a .graphql. Events are listened to: over WebSocket on
+// the async minion, or on Kafka through the console consumer of the broker's
+// container, as the contract's server says.
 // Usage: node scripts/microcks-replay.mjs <folder> <contract> [microcks-url]
 // Environment: MICROCKS_WS (ws://localhost:8081), KAFKA_CONTAINER (kafka),
 // MICROCKS_GRPC (localhost:9090).
@@ -25,7 +26,8 @@ const websocket = process.env.MICROCKS_WS ?? 'ws://localhost:8081';
 const kafkaContainer = process.env.KAFKA_CONTAINER ?? 'kafka';
 const grpcTarget = process.env.MICROCKS_GRPC ?? 'localhost:9090';
 const proto = contractFile.endsWith('.proto');
-const contract = proto ? {} : parse(readFileSync(contractFile, 'utf8'));
+const graphql = contractFile.endsWith('.graphql');
+const contract = proto || graphql ? {} : parse(readFileSync(contractFile, 'utf8'));
 const protocols = new Set(Object.values(contract.servers ?? {}).map((server) => server.protocol));
 
 async function replay(name, version, operation, examples) {
@@ -72,6 +74,23 @@ async function call(name, version, operation, examples) {
     console.log(`ok ${name} ${version} ${operation} ${exampleName}`);
   }
   client.close();
+}
+
+// The example's body holds the query and its variables, as a client sends them.
+async function ask(name, version, operation, examples) {
+  const url = `${microcks}/graphql/${encodeURIComponent(name)}/${encodeURIComponent(version)}`;
+  for (const [exampleName, { request = {}, response }] of Object.entries(examples)) {
+    assert.ok(request.body?.query, `${exampleName}: no query in the request body to send`);
+    const reply = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...request.headers },
+      body: JSON.stringify(request.body),
+    });
+    const body = await reply.text();
+    assert.equal(reply.status, 200, `${exampleName}: status (${body})`);
+    assert.deepEqual(JSON.parse(body), response.body, `${exampleName}: body`);
+    console.log(`ok ${operation} ${exampleName} → ${reply.status}`);
+  }
 }
 
 // Microcks publishes every example of an operation at each tick: listen
@@ -142,7 +161,8 @@ for (const file of readdirSync(folder).map((name) => join(folder, name))) {
   const { name, version } = document.metadata;
   for (const [operation, examples] of Object.entries(document.operations)) {
     const events = Object.values(examples).some((example) => example.eventMessage);
-    await (events ? listen : proto ? call : replay)(name, version, operation, examples);
+    const check = proto ? call : graphql ? ask : replay;
+    await (events ? listen : check)(name, version, operation, examples);
     checked += Object.keys(examples).length;
   }
 }

@@ -11,7 +11,7 @@ Tag the `.feature` files you already have, and get [Microcks](https://microcks.i
 `APIExamples` and `APIMetadata` out of them, without writing a line of YAML.
 
 > **Early days.** REST works today: `lint` and `generate`, checked in CI by
-> importing the output into a real Microcks. AsyncAPI events and gRPC too; GraphQL comes next.
+> importing the output into a real Microcks. AsyncAPI events, GraphQL and gRPC too.
 
 ## You write
 
@@ -102,7 +102,7 @@ Tags of the same name merge, and the most precise one wins. Full grammar:
 |---|---|
 | REST (OpenAPI) | ready: examples by [path and query](examples/catalog-rest), [body](examples/pastry-rest), [script](examples/loyalty-rest) |
 | AsyncAPI | ready: events over [WebSocket](examples/oven-websocket) and [Kafka](examples/orders-kafka) |
-| GraphQL | planned |
+| GraphQL | ready: [queries and mutations](examples/pastry-graphql) |
 | gRPC (.proto) | ready: examples by [body](examples/pastry-grpc) |
 
 ## For whom
