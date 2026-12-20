@@ -1,0 +1,60 @@
+openapi: 3.1.0
+info:
+  title: pastry
+  version: 2.0.0
+  description: Order pastries.
+paths:
+  /orders:
+    post:
+      operationId: orderPastry
+      summary: Order a pastry
+      parameters:
+        - name: X-Customer
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderRequest'
+      responses:
+        '201':
+          description: The order is accepted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '422':
+          description: The order is refused.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+components:
+  schemas:
+    OrderRequest:
+      type: object
+      required: [pastry, quantity]
+      properties:
+        pastry:
+          type: string
+        quantity:
+          type: integer
+    Order:
+      type: object
+      required: [id, status]
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum: [CREATED]
+    Problem:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string

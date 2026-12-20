@@ -1,0 +1,65 @@
+openapi: 3.1.0
+info:
+  title: catalog
+  version: 1.0.0
+  description: Browse the pastries a shop sells.
+paths:
+  /pastries:
+    get:
+      operationId: listPastries
+      summary: List the pastries of a size
+      parameters:
+        - name: size
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [S, M, L]
+      responses:
+        '200':
+          description: The pastries of that size.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Pastry'
+  /pastries/{name}:
+    get:
+      operationId: getPastry
+      summary: Look at one pastry
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The pastry.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pastry'
+        '404':
+          description: The shop does not sell it.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+components:
+  schemas:
+    Pastry:
+      type: object
+      required: [name, price]
+      properties:
+        name:
+          type: string
+        price:
+          type: number
+    Problem:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string

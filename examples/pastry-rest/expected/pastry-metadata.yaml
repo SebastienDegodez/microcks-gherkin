@@ -1,0 +1,10 @@
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIMetadata
+metadata:
+  name: pastry
+  version: 2.0.0
+operations:
+  POST /orders:
+    dispatcher: JSON_BODY
+    dispatcherRules: |-
+      {"exp": "/quantity", "operator": "equals", "cases": {"2": "order-accepted-1", "0": "order-refused-1", "default": "order-accepted-1"}}

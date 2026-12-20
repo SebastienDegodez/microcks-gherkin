@@ -1,0 +1,12 @@
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIMetadata
+metadata:
+  name: catalog
+  version: 1.0.0
+operations:
+  GET /pastries/{name}:
+    dispatcher: URI_PARTS
+    dispatcherRules: name
+  GET /pastries:
+    dispatcher: URI_PARAMS
+    dispatcherRules: size

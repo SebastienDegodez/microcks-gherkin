@@ -1,0 +1,63 @@
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIExamples
+metadata:
+  name: loyalty
+  version: 1.0.0
+operations:
+  POST /quotes:
+    devis-1:
+      request:
+        parameters:
+          shop: lille
+        headers:
+          X-Customer: c-042
+        body:
+          pastry: Eclair
+      response:
+        status: "200"
+        mediaType: application/json
+        body:
+          pastry: Eclair
+          price: 2
+    devis-2:
+      request:
+        parameters:
+          shop: lille
+        headers:
+          X-Customer: c-042
+        body:
+          pastry: Chou
+      response:
+        status: "200"
+        mediaType: application/json
+        body:
+          pastry: Chou
+          price: 1.6
+    devis-3:
+      request:
+        parameters:
+          shop: lille
+        headers:
+          X-Customer: c-117
+        body:
+          pastry: Eclair
+      response:
+        status: "200"
+        mediaType: application/json
+        body:
+          pastry: Eclair
+          price: 2.5
+    devis-4:
+      request:
+        parameters:
+          shop: paris
+        headers:
+          X-Customer: c-042
+        body:
+          pastry: Eclair
+      response:
+        status: "200"
+        mediaType: application/json
+        body:
+          pastry: Eclair
+          price: 2.2

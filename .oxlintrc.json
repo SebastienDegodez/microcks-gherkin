@@ -1,0 +1,8 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "categories": { "correctness": "error", "suspicious": "error", "perf": "error" },
+  "ignorePatterns": ["dist/**"],
+  "overrides": [
+    { "files": ["scripts/**"], "rules": { "no-await-in-loop": "off" } }
+  ]
+}

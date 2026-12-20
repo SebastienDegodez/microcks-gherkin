@@ -1,0 +1,50 @@
+openapi: 3.1.0
+info:
+  title: loyalty
+  version: 1.0.0
+  description: Quote a pastry for a customer, loyal customers pay less.
+paths:
+  /quotes:
+    post:
+      operationId: quotePastry
+      summary: Quote a pastry for a customer
+      parameters:
+        - name: shop
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: X-Customer
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteRequest'
+      responses:
+        '200':
+          description: The price the customer pays.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quote'
+components:
+  schemas:
+    QuoteRequest:
+      type: object
+      required: [pastry]
+      properties:
+        pastry:
+          type: string
+    Quote:
+      type: object
+      required: [pastry, price]
+      properties:
+        pastry:
+          type: string
+        price:
+          type: number
