@@ -381,9 +381,10 @@ Feature: Generate Microcks examples from tagged scenarios
     And no file is generated
 
     Examples:
-      | tags                                         |
-      | @status(201)                                 |
-      | @media(application/json)                     |
-      | @request({"query":{"size":"S"}})             |
-      | @request({"headers":{"X-Customer":"c-042"}}) |
-      | @response({"headers":{"X-Trace":"t-1"}})     |
+      | tags                                           |
+      | @status(201)                                   |
+      | @media(application/json)                       |
+      | @request({"query":{"size":"S"}})               |
+      | @request({"body":{},"path":{"name":"Eclair"}}) |
+      | @request({"headers":{"X-Customer":"c-042"}})   |
+      | @response({"headers":{"X-Trace":"t-1"}})       |
