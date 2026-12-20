@@ -1,0 +1,117 @@
+import type { Diagnostic } from '../shared/diagnostic.js';
+import { isRecord } from '../shared/json.js';
+import type { Case } from './cases.js';
+import { deduceDispatch, type Exchange } from './dispatcher.js';
+import { MissingColumn, resolve } from './templates.js';
+
+type Document = Record<string, unknown>;
+
+export interface MicrocksFile {
+  readonly name: string;
+  readonly content: Document;
+}
+
+export interface Generated {
+  readonly files: readonly MicrocksFile[];
+  readonly problems: readonly Diagnostic[];
+  readonly warnings: readonly string[];
+}
+
+interface Example extends Exchange {
+  readonly api: { readonly name: string; readonly version: string };
+  readonly operation: string;
+  readonly dispatch: Case['mapping']['dispatch'];
+  readonly content: Document;
+}
+
+function record(value: unknown): Record<string, unknown> {
+  return isRecord(value) ? value : {};
+}
+
+function withoutEmpty(entries: Record<string, unknown>): Document {
+  return Object.fromEntries(
+    Object.entries(entries).filter(([, value]) => value !== undefined && !(isRecord(value) && Object.keys(value).length === 0)),
+  );
+}
+
+function exampleOf(example: Case): Example {
+  const { mapping, row } = example;
+  if (!mapping.api) throw new Error('no @api says which API this example belongs to');
+  if (!mapping.operation) throw new Error('no @get, @post… says which operation this example exercises');
+  const translations = mapping.values ?? {};
+  const request = record(resolve(mapping.request ?? {}, row, translations));
+  const response = record(resolve(mapping.response ?? {}, row, translations));
+  const pathParameters = record(request['path']);
+  const queryParameters = record(request['query']);
+  const content = {
+    request: withoutEmpty({
+      parameters: { ...pathParameters, ...queryParameters },
+      headers: request['headers'],
+      body: request['body'],
+    }),
+    response: withoutEmpty({
+      status: `${Number(response['status'] ?? 200)}`,
+      mediaType: response['mediaType'] ?? (response['body'] === undefined ? undefined : 'application/json'),
+      headers: response['headers'],
+      body: response['body'],
+    }),
+  };
+  return {
+    name: example.name,
+    api: mapping.api,
+    operation: `${mapping.operation.method} ${mapping.operation.path}`,
+    dispatch: mapping.dispatch,
+    pathParameters,
+    queryParameters,
+    body: request['body'],
+    content: withoutEmpty(content),
+  };
+}
+
+function groupBy<T>(items: readonly T[], key: (item: T) => string): Map<string, T[]> {
+  const groups = new Map<string, T[]>();
+  for (const item of items) groups.set(key(item), [...(groups.get(key(item)) ?? []), item]);
+  return groups;
+}
+
+function list(names: readonly string[]): string {
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`;
+}
+
+/** The APIExamples and APIMetadata of each API the cases describe. */
+export function microcksFiles(cases: readonly Case[]): Generated {
+  const examples: Example[] = [];
+  const problems: Diagnostic[] = [];
+  for (const example of cases) {
+    try {
+      examples.push(exampleOf(example));
+    } catch (error) {
+      const message = error instanceof MissingColumn || error instanceof Error ? error.message : String(error);
+      problems.push({ file: example.file, line: example.line, column: 1, message: `${example.name}: ${message}` });
+    }
+  }
+  const files: MicrocksFile[] = [];
+  const warnings: string[] = [];
+  for (const apiExamples of groupBy(examples, ({ api }) => `${api.name}\u0000${api.version}`).values()) {
+    const metadata = { name: apiExamples[0]?.api.name, version: apiExamples[0]?.api.version };
+    const operations: Document = {};
+    const dispatchers: Document = {};
+    for (const [operation, exchanges] of groupBy(apiExamples, (example) => example.operation)) {
+      operations[operation] = Object.fromEntries(exchanges.map((example) => [example.name, example.content]));
+      const forced = exchanges.find((example) => example.dispatch)?.dispatch;
+      if (forced) {
+        dispatchers[operation] = forced;
+      } else if (exchanges.length > 1) {
+        const dispatch = deduceDispatch(exchanges);
+        if (dispatch) dispatchers[operation] = dispatch;
+        else warnings.push(`${operation}: no request value tells ${list(exchanges.map(({ name }) => name))} apart, so no dispatcher is set`);
+      }
+    }
+    const header = { apiVersion: 'mocks.microcks.io/v1alpha1' };
+    files.push({ name: `${metadata.name}-examples.yaml`, content: { ...header, kind: 'APIExamples', metadata, operations } });
+    if (Object.keys(dispatchers).length > 0) {
+      files.push({ name: `${metadata.name}-metadata.yaml`, content: { ...header, kind: 'APIMetadata', metadata, operations: dispatchers } });
+    }
+  }
+  return { files, problems, warnings };
+}

@@ -56,14 +56,16 @@ jobs:
           docker run -d --name microcks -p 8585:8080 microcks/microcks-uber:latest
           for i in $(seq 1 60); do curl -sf http://localhost:8585/api/health && exit 0; sleep 2; done
           docker logs microcks; exit 1
-      - name: Import every example with the Microcks CLI, then replay it against the mock
+      - name: Generate every example, import it with the Microcks CLI, then replay it against the mock
         # Microcks runs without Keycloak here: the CLI still wants a client, any value works.
         run: |
           for example in examples/*/; do
+            generated="$RUNNER_TEMP/$(basename "$example")"
+            npx tsx src/cli/main.ts generate "$example/features" --out "$generated"
             contract=$(find "$example" -maxdepth 1 -name '*.yaml' | head -1)
             files="$contract:true"
-            for file in "$example"expected/*; do files="$files,$file:false"; done
+            for file in "$generated"/*; do files="$files,$file:false"; done
             microcks import "$files" --microcksURL http://localhost:8585/api \
               --keycloakClientId none --keycloakClientSecret none
-            node scripts/microcks-replay.mjs "$example" http://localhost:8585
+            node scripts/microcks-replay.mjs "$generated" http://localhost:8585
           done

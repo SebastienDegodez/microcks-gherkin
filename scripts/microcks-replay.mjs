@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Replays every request of an example's APIExamples against a running
-// Microcks, where the example was imported with the Microcks CLI, and
+// Replays every request of the APIExamples files of a folder against a
+// running Microcks, where they were imported with the Microcks CLI, and
 // checks each response.
-// Usage: node scripts/microcks-replay.mjs <example-folder> [microcks-url]
+// Usage: node scripts/microcks-replay.mjs <folder> [microcks-url]
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -10,12 +10,11 @@ import { parse } from 'yaml';
 
 const [folder, microcks = 'http://localhost:8585'] = process.argv.slice(2);
 if (!folder) {
-  console.error('Usage: node scripts/microcks-replay.mjs <example-folder> [microcks-url]');
+  console.error('Usage: node scripts/microcks-replay.mjs <folder> [microcks-url]');
   process.exit(2);
 }
 
-const expected = join(folder, 'expected');
-const generated = readdirSync(expected).map((name) => join(expected, name));
+const generated = readdirSync(folder).map((name) => join(folder, name));
 
 let checked = 0;
 for (const file of generated) {
