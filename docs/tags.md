@@ -73,6 +73,7 @@ a table cell (`"<title>"`), or from a JSON escape: `\u0020` for a space,
 Business text in French, tags in English:
 
 ```gherkin
+# language: fr
 @api({"name":"pastry","version":"2.0.0"})
 @values({"customer":{"Claire":"c-042","Karim":"c-117"}})
 Fonctionnalité: Commander une pâtisserie

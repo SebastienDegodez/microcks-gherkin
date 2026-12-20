@@ -16,6 +16,7 @@ Taguez les `.feature` que vous avez déjà, et obtenez les `APIExamples` et
 ## Vous écrivez
 
 ```gherkin
+# language: fr
 @api({"name":"pastry","version":"2.0.0"})
 @values({"customer":{"Claire":"c-042"}})
 Fonctionnalité: Commander une pâtisserie
