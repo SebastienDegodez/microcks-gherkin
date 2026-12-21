@@ -10,8 +10,8 @@
 Taguez les `.feature` que vous avez déjà, et obtenez les `APIExamples` et
 `APIMetadata` de [Microcks](https://microcks.io), sans écrire une ligne de YAML.
 
-> **Tout début.** Le REST marche déjà : `lint` et `generate`, vérifiés en CI
-> en important le résultat dans un vrai Microcks. Les événements AsyncAPI, GraphQL et gRPC aussi.
+> **Tout début.** `lint` et `generate` marchent pour le REST, les événements
+> AsyncAPI, gRPC et GraphQL, vérifiés en CI en important le résultat dans un vrai Microcks.
 
 ## Vous écrivez
 
@@ -88,8 +88,12 @@ microcks import openapi.yaml:true,mocks/pastry-examples.yaml:false,mocks/pastry-
 | Tag | Dit |
 |---|---|
 | `@api({…})` | Nom et version de l'API Microcks |
-| `@get(/chemin)` `@post(/chemin)`… `@rpc(Méthode)` | L'opération |
+| `@get(/chemin)` `@post(/chemin)`… | L'opération REST |
+| `@send(op)` `@subscribe(canal)`… | L'opération AsyncAPI |
+| `@rpc(Méthode)` | La méthode gRPC |
+| `@query(champ)` `@mutation(champ)` | L'opération GraphQL |
 | `@request({…})` `@response({…})` | Où va chaque colonne |
+| `@message({…})` | L'événement : en-têtes et contenu |
 | `@status(422)` `@media(application/problem+json)` | Raccourcis de réponse |
 | `@values({…})` | Mot métier → valeur d'API |
 | `@example(nom)` `@dispatch({…})` `@no-example` | Nommer, aiguiller, exclure |

@@ -8,8 +8,9 @@ Humans: start with [README.md](README.md). How the tool is built and why:
 `npm ci` · `npm run lint` · `npm test` · `npm run mutation` · `npm run build`
 
 Check an example against a real Microcks, as `.github/workflows/ci.yml`
-does: start `microcks/microcks-uber` on port 8585 (plus its async minion on
-8081 and a Kafka container named `kafka` for events), `generate` the example,
+does: start `microcks/microcks-uber` on port 8585 (and 9090 for gRPC), plus
+its async minion on 8081 and a Kafka container named `kafka` for events;
+`generate` the example,
 import the contract and the output with the Microcks CLI (`microcks import`),
 then `node scripts/microcks-replay.mjs <output-folder> <contract>`.
 
@@ -35,8 +36,8 @@ Work is done when `npm run lint`, `npm test` and `npm run mutation` pass.
 - A choice that changes how the tool works is written in
   [ARCHITECTURE.md](ARCHITECTURE.md), with what was rejected. Never link an
   issue or a pull request there.
-- Every dispatcher `generate` can deduce, and every event protocol, has its
-  folder under `examples/`.
+- Every dispatcher `generate` can deduce, every event protocol and every API
+  kind (REST, AsyncAPI, gRPC, GraphQL) has its folder under `examples/`.
 - `README.md` and `README.fr.md` change together. No version numbers in
   Markdown: `package.json` is the truth.
 - When a rule of the business is not written anywhere, stop and ask; never
