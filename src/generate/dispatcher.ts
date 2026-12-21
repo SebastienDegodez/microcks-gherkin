@@ -1,4 +1,4 @@
-import { valueAt as at } from '../shared/json.js';
+import { isRecord, valueAt as at } from '../shared/json.js';
 
 /** A generated example, as far as choosing a dispatcher is concerned. */
 export interface Exchange {
@@ -114,4 +114,18 @@ export function deduceDispatch(exchanges: Exchanges): Dispatch | undefined {
     byBody(exchanges) ??
     byScript(exchanges)
   );
+}
+
+/** The variables whose value is a scalar: Microcks reads them as GraphQL arguments. */
+function scalarVariables(exchange: Exchange): Readonly<Record<string, unknown>> {
+  return Object.fromEntries(Object.entries(isRecord(exchange.body) ? exchange.body : {}).filter(([, value]) => typeof value !== 'object'));
+}
+
+/**
+ * A GraphQL operation's examples, their body being the variables: by the
+ * scalar arguments (QUERY_ARGS), else by one value of the variables
+ * (JSON_BODY). Undefined when neither does.
+ */
+export function deduceGraphQLDispatch(exchanges: Exchanges): Dispatch | undefined {
+  return byParameters(exchanges, 'QUERY_ARGS', scalarVariables) ?? byBody(exchanges);
 }

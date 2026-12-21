@@ -13,6 +13,19 @@ Feature: Generate Microcks examples from tagged scenarios
       | catalog-rest |
       | loyalty-rest |
 
+    Examples: events
+      | example         |
+      | oven-websocket  |
+      | orders-kafka    |
+
+    Examples: gRPC
+      | example     |
+      | pastry-grpc |
+
+    Examples: GraphQL
+      | example        |
+      | pastry-graphql |
+
   Scenario: S2 Columns are named in the business language
     Given the feature file "commandes/commande.feature":
       """
@@ -203,7 +216,7 @@ Feature: Generate Microcks examples from tagged scenarios
       | api                                       | operation      | problem                                                   |
       | @api({"name":"pastry","version":"2.0.0"}) | @post(/orders) | <colour> is not a column of the Examples table            |
       |                                           | @post(/orders) | no @api says which API this example belongs to            |
-      | @api({"name":"pastry","version":"2.0.0"}) |                | no @get, @post… says which operation this example exercises |
+      | @api({"name":"pastry","version":"2.0.0"}) |                | no @get, @post, @send… says which operation this example exercises |
 
   Scenario: S10 Each API gets its own files, and the warning names every example
     Given the feature file "apis.feature":
@@ -282,3 +295,175 @@ Feature: Generate Microcks examples from tagged scenarios
       if (header("X-Customer") === "c-2" && field(["pastry"]) === "Eclair") return "order-3";
       return "order-1";
       """
+
+  Scenario Outline: S13 Each event tag names its operation, and the message is the event
+    Given the feature file "oven.feature":
+      """
+      @api({"name":"oven","version":"1.0.0"})
+      Feature: Announce a batch
+
+        <tag> @message({"headers":{"shop":"lille"},"payload":{"pastry":"<pastry>"}})
+        Scenario Outline: The oven announces a batch
+          Given a batch of <pastry> is out
+
+          @example(batch)
+          Examples:
+            | pastry    |
+            | Croissant |
+            | Eclair    |
+      """
+    When the tester generates the examples of the folder
+    Then the example "batch-2" of "<operation>" is:
+      """
+      {"eventMessage":{"headers":{"shop":"lille"},"payload":{"pastry":"Eclair"}}}
+      """
+    And no "oven-metadata.yaml" is generated
+
+    Examples:
+      | tag                       | operation                 |
+      | @send(announceBatch)      | SEND announceBatch        |
+      | @receive(collectBatch)    | RECEIVE collectBatch      |
+      | @subscribe(oven/batches)  | SUBSCRIBE oven/batches    |
+      | @publish(oven/batches)    | PUBLISH oven/batches      |
+
+  Scenario Outline: S14 An event and a request-response are not mixed up
+    Given the feature file "oven.feature":
+      """
+      @api({"name":"oven","version":"1.0.0"})
+      Feature: Announce a batch
+
+        <operation> <tags>
+        Scenario: The oven announces a batch
+          Given a batch is out
+      """
+    When the tester generates the examples of the folder
+    Then the tool reports "oven.feature:5:1 The oven announces a batch: <problem>"
+    And no file is generated
+
+    Examples:
+      | operation            | tags                                       | problem                                                    |
+      | @send(announceBatch) |                                            | no @message says what the event carries                    |
+      | @send(announceBatch) | @message({"payload":{}}) @status(201)      | an event takes @message, not @request, @response or @status |
+      | @post(/batches)      | @message({"payload":{}})                   | @message is for an event (@send, @subscribe…), not @post…  |
+
+  Scenario: S15 An rpc names its operation as the .proto does, and exchanges bodies
+    Given the feature file "pastry.feature":
+      """
+      @api({"name":"org.acme.pastry.v1.PastryService","version":"v1"})
+      Feature: Order a pastry over gRPC
+
+        @rpc(PlaceOrder)
+        @request({"body":{"pastry":"<pastry>","quantity":"<qty:int>"}})
+        @response({"body":{"id":"CMD-<number>"}})
+        Scenario Outline: A customer orders
+          Given a customer orders <qty> <pastry>
+
+          @example(order)
+          Examples:
+            | pastry | qty | number |
+            | Eclair | 2   | 0042   |
+      """
+    When the tester generates the examples of the folder
+    Then the example "order-1" of "PlaceOrder" is:
+      """
+      {"request":{"body":{"pastry":"Eclair","quantity":2}},"response":{"body":{"id":"CMD-0042"}}}
+      """
+    And the tool ends with exit code 0
+
+  Scenario Outline: S16 An rpc carries a body, nothing else
+    Given the feature file "pastry.feature":
+      """
+      @api({"name":"org.acme.pastry.v1.PastryService","version":"v1"})
+      Feature: Order a pastry over gRPC
+
+        @rpc(PlaceOrder) <tags>
+        Scenario: A customer orders
+          Given a customer orders
+      """
+    When the tester generates the examples of the folder
+    Then the tool reports "pastry.feature:5:1 A customer orders: an rpc takes only a body in @request and @response, no path, query, headers, @status or @media"
+    And no file is generated
+
+    Examples:
+      | tags                                           |
+      | @status(201)                                   |
+      | @media(application/json)                       |
+      | @request({"query":{"size":"S"}})               |
+      | @request({"body":{},"path":{"name":"Eclair"}}) |
+      | @request({"headers":{"X-Customer":"c-042"}})   |
+      | @response({"headers":{"X-Trace":"t-1"}})       |
+
+  Scenario Outline: S17 A GraphQL tag names its operation as the schema does, its variables choose the example
+    Given the feature file "pastry.feature":
+      """
+      @api({"name":"pastry","version":"2.0.0"})
+      Feature: Look at a pastry
+
+        <tag> @request({"body":{"variables":{"name":"<name>"}}})
+        @response({"body":{"data":{"<operation>":{"name":"<name>"}}}})
+        Scenario Outline: A customer looks at a pastry
+          Given a customer looks at the <name>
+
+          @example(look)
+          Examples:
+            | name       |
+            | Eclair     |
+            | Tartelette |
+      """
+    When the tester generates the examples of the folder
+    Then the example "look-2" of "<operation>" is:
+      """
+      {"request":{"body":{"variables":{"name":"Tartelette"}}},
+       "response":{"status":"200","mediaType":"application/json","body":{"data":{"<operation>":{"name":"Tartelette"}}}}}
+      """
+    And the dispatcher of "<operation>" is "QUERY_ARGS" with the rules "name"
+
+    Examples:
+      | tag                    | operation   |
+      | @query(pastry)         | pastry      |
+      | @mutation(orderPastry) | orderPastry |
+
+  Scenario: S18 GraphQL examples told apart only by a combination of values get no dispatcher
+    Given the feature file "order.feature":
+      """
+      @api({"name":"pastry","version":"2.0.0"})
+      Feature: Order a pastry
+
+        @mutation(orderPastry)
+        @request({"body":{"variables":{"order":{"pastry":"<pastry>","quantity":"<qty:int>"}}}})
+        Scenario Outline: A customer orders
+          Given a customer orders <qty> <pastry>
+
+          @example(order)
+          Examples:
+            | pastry | qty |
+            | Eclair | 1   |
+            | Eclair | 2   |
+            | Chou   | 1   |
+      """
+    When the tester generates the examples of the folder
+    Then the tool warns "orderPastry: no request value tells order-1, order-2 and order-3 apart, so no dispatcher is set"
+    And no "pastry-metadata.yaml" is generated
+    And the tool ends with exit code 0
+
+  Scenario Outline: S19 A GraphQL operation answers in its body only
+    Given the feature file "pastry.feature":
+      """
+      @api({"name":"pastry","version":"2.0.0"})
+      Feature: Look at a pastry
+
+        @query(pastry) <tags>
+        Scenario: A customer looks at a pastry
+          Given a customer looks at a pastry
+      """
+    When the tester generates the examples of the folder
+    Then the tool reports "pastry.feature:5:1 A customer looks at a pastry: <problem>"
+    And no file is generated
+
+    Examples:
+      | tags                                      | problem                                                                         |
+      | @status(201)                              | a GraphQL operation takes no path, query, @status or @media: all is in the body |
+      | @media(application/graphql-response+json) | a GraphQL operation takes no path, query, @status or @media: all is in the body |
+      | @request({"path":{"name":"Eclair"}})      | a GraphQL operation takes no path, query, @status or @media: all is in the body |
+      | @request({"query":{"name":"Eclair"}})     | a GraphQL operation takes no path, query, @status or @media: all is in the body |
+      | @message({"payload":{}})                  | @message is for an event (@send, @subscribe…), not @post…                       |

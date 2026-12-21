@@ -19,6 +19,18 @@
       "description": "@operation:VERB_/path, the older form of @get(/path)…, still accepted.",
       "pattern": "^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)_/\\S*$"
     },
+    "send": { "$ref": "#/$defs/name", "description": "@send(operation): the scenario is an event of this AsyncAPI 3 send operation." },
+    "receive": { "$ref": "#/$defs/name", "description": "@receive(operation): the scenario is an event of this AsyncAPI 3 receive operation." },
+    "subscribe": { "$ref": "#/$defs/name", "description": "@subscribe(channel): the scenario is an event of this AsyncAPI 2 channel, subscribe side." },
+    "publish": { "$ref": "#/$defs/name", "description": "@publish(channel): the scenario is an event of this AsyncAPI 2 channel, publish side." },
+    "rpc": {
+      "type": "string",
+      "description": "@rpc(PlaceOrder): the scenario calls this method of the gRPC service, as written in the .proto.",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+    },
+    "query": { "$ref": "#/$defs/field", "description": "@query(field): the scenario exercises this GraphQL query, named as in the schema's Query type." },
+    "mutation": { "$ref": "#/$defs/field", "description": "@mutation(field): the scenario exercises this GraphQL mutation, named as in the schema's Mutation type." },
+    "message": { "$ref": "#/$defs/message" },
     "request": { "$ref": "#/$defs/request" },
     "response": { "$ref": "#/$defs/response" },
     "status": {
@@ -56,6 +68,25 @@
       "type": "string",
       "description": "A path of the contract, as written there, path parameters in braces.",
       "pattern": "^/\\S*$"
+    },
+    "name": {
+      "type": "string",
+      "description": "An AsyncAPI operation or channel, as written in the contract.",
+      "pattern": "^\\S+$"
+    },
+    "field": {
+      "type": "string",
+      "description": "A field of the GraphQL schema's Query or Mutation type.",
+      "pattern": "^[_A-Za-z][_0-9A-Za-z]*$"
+    },
+    "message": {
+      "type": "object",
+      "description": "@message({…}): the event template. Several @message tags merge.",
+      "additionalProperties": false,
+      "properties": {
+        "headers": { "$ref": "#/$defs/parameters", "description": "Headers by name." },
+        "payload": { "description": "The payload, any JSON; strings may hold <column> templates." }
+      }
     },
     "placeholder": {
       "type": "string",

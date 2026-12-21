@@ -1,0 +1,29 @@
+# microcksId: pastry-graphql:1.0.0
+schema {
+  query: Query
+  mutation: Mutation
+}
+
+type Pastry {
+  name: String!
+  size: String!
+  price: Float!
+}
+
+input OrderInput {
+  pastry: String!
+  quantity: Int!
+}
+
+type Order {
+  id: String!
+  status: String!
+}
+
+type Query {
+  pastry(name: String!): Pastry
+}
+
+type Mutation {
+  orderPastry(order: OrderInput!): Order
+}

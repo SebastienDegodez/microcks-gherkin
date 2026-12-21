@@ -1,0 +1,37 @@
+asyncapi: 3.0.0
+info:
+  title: oven
+  version: 1.0.0
+  description: The oven tells customers when a batch is out of the oven.
+servers:
+  shop:
+    host: localhost:8081
+    protocol: ws
+channels:
+  batches:
+    address: oven/batches
+    bindings:
+      ws:
+        method: POST
+    messages:
+      batchReady:
+        $ref: '#/components/messages/BatchReady'
+operations:
+  announceBatch:
+    action: send
+    channel:
+      $ref: '#/channels/batches'
+    messages:
+      - $ref: '#/channels/batches/messages/batchReady'
+    x-microcks-operation:
+      frequency: 3
+components:
+  messages:
+    BatchReady:
+      contentType: application/json
+      payload:
+        type: object
+        required: [pastry, count]
+        properties:
+          pastry: {type: string}
+          count: {type: integer}

@@ -23,6 +23,11 @@ special case is one more `Examples` block, never one row.
 | `@api({"name":"pastry","version":"2.0.0"})` | JSON | Microcks API name and version |
 | `@get(/pastries/{name})`, `@post(/orders)`, `@put`, `@patch`, `@delete`, `@head`, `@options` | path | The operation the scenario exercises |
 | `@operation:POST_/orders` | `VERB_/path` | Older form of the above, still accepted |
+| `@send(announceBatch)`, `@receive(…)` | AsyncAPI 3 operation | The event's operation |
+| `@subscribe(orders/placed)`, `@publish(…)` | AsyncAPI 2 channel | The event's operation |
+| `@rpc(PlaceOrder)` | gRPC method | The method of the `.proto` service the scenario calls |
+| `@message({…})` | JSON: `headers`, `payload` | Event template, for an event operation only |
+| `@query(pastry)`, `@mutation(orderPastry)` | GraphQL field | The GraphQL operation, a field of the schema's `Query` or `Mutation` type |
 | `@request({…})` | JSON: `path`, `query`, `headers`, `body` | Request template |
 | `@response({…})` | JSON: `status`, `mediaType`, `headers`, `body` | Response template |
 | `@status(422)` | HTTP status | Shorthand for `@response({"status":422})` |
@@ -77,6 +82,71 @@ They merge, as if written as one JSON. These two are the same:
 `order-accepted-2`…; without it, the scenario name is used the same way. A
 plain scenario (no Examples) takes the name as is.
 
+## Events
+
+An event operation (`@send`, `@receive`, `@subscribe`, `@publish`) takes
+`@message`, never `@request`, `@response` or `@status`; a request-response
+operation never takes `@message`. Each row gives one event. Microcks
+publishes every event of an operation in turn, so events get no dispatcher.
+
+| Protocol | Example |
+|---|---|
+| WebSocket (AsyncAPI 3, `@send`) | [oven-websocket](../examples/oven-websocket) |
+| Kafka (AsyncAPI 2, `@subscribe`) | [orders-kafka](../examples/orders-kafka) |
+
+## gRPC
+
+`@rpc(PlaceOrder)` names the method as the `.proto` writes it: Microcks
+names the operation after the method alone. `@api` names the service as
+Microcks does: the package and the service (`org.acme.pastry.v1.PastryService`),
+and the last segment of the package as version (`v1`) when the package has
+more than two segments, the whole package otherwise.
+
+The request and the response messages are JSON bodies: `@request({"body":{…}})`
+and `@response({"body":{…}})`, nothing else. Path, query, headers, `@status`
+and `@media` are refused. Fields take their protobuf JSON names
+(lowerCamelCase: `customer_id` is `customerId`), and Microcks leaves out the
+fields that hold their default value (`0`, `""`, `false`), so a dispatcher
+cannot tell examples apart on such a value. The dispatcher is deduced from
+the body as for REST (`JSON_BODY`, then `JS`).
+
+| Example |
+|---|
+| [pastry-grpc](../examples/pastry-grpc) |
+
+## GraphQL
+
+`@query(pastry)` and `@mutation(orderPastry)` name the operation as
+Microcks does: by the field of the schema's `Query` or `Mutation` type,
+alone. `@request` gives the body a client sends, `query` and `variables`;
+`@response` gives the body it gets back, `data` (and `errors`). Microcks
+answers only the fields the query selects, so the query selects every field
+of the response.
+
+```gherkin
+@query(pastry)
+@request({"body":{"query":"query($name:String!){pastry(name:$name){name,price}}"}})
+@request({"body":{"variables":{"name":"<pastry>"}}})
+@response({"body":{"data":{"pastry":{"name":"<pastry>","price":"<price:number>"}}}})
+```
+
+A query holds no whitespace: commas separate fields as well, and `\u0020`
+gives a space. A GraphQL operation answers 200 in JSON, so it takes no
+`@status` or `@media`, nor a path or query parameter.
+
+Its examples are told apart by their variables: by the scalar ones
+(`QUERY_ARGS`, as Microcks reads arguments), else by the first value inside
+the variables that differs in every example (`JSON_BODY`, which Microcks
+evaluates on the variables). No script is deduced: when neither tells the
+examples apart, `generate` warns and sets no dispatcher.
+
+| Operations | Example |
+|---|---|
+| A query by a scalar argument, a mutation by an input object | [pastry-graphql](../examples/pastry-graphql) |
+
+The contract is the GraphQL schema, with its Microcks name and version in a
+`# microcksId: pastry-graphql:1.0.0` comment, matching `@api`.
+
 ## Dispatcher
 
 Without `@dispatch`, the dispatcher of an operation is deduced from what
@@ -130,5 +200,4 @@ Fonctionnalité: Commander une pâtisserie
 
 ## Not yet in the grammar
 
-AsyncAPI (`@receive`, `@message`, `@frequency`) and GraphQL (`@query`,
-`@mutation`) tags come with their examples.
+`@frequency` (AsyncAPI) comes with its example.

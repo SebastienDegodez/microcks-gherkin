@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package org.acme.pastry.v1;
+
+message OrderRequest {
+  string pastry = 1;
+  int32 quantity = 2;
+}
+
+message OrderReply {
+  string id = 1;
+  string status = 2;
+}
+
+service PastryService {
+  rpc PlaceOrder(OrderRequest) returns (OrderReply);
+}

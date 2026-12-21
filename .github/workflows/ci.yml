@@ -63,21 +63,35 @@ jobs:
           echo "$SHA256  $RUNNER_TEMP/$archive" | sha256sum -c
           tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" microcks
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
-      - name: Start Microcks
+      - name: Start Microcks (HTTP and gRPC), its async minion and a Kafka broker
         run: |
-          docker run -d --name microcks -p 8585:8080 microcks/microcks-uber:latest
-          for i in $(seq 1 60); do curl -sf http://localhost:8585/api/health && exit 0; sleep 2; done
-          docker logs microcks; exit 1
-      - name: Generate every example, import it with the Microcks CLI, then replay it against the mock
+          docker network create microcks
+          docker run -d --name kafka --network microcks --network-alias kafka \
+            -e KAFKA_NODE_ID=1 -e KAFKA_PROCESS_ROLES=broker,controller \
+            -e KAFKA_LISTENERS=PLAINTEXT://:19092,EXTERNAL://:9092,CONTROLLER://:9093 \
+            -e KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://kafka:19092,EXTERNAL://localhost:9092 \
+            -e KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT \
+            -e KAFKA_CONTROLLER_QUORUM_VOTERS=1@kafka:9093 -e KAFKA_CONTROLLER_LISTENER_NAMES=CONTROLLER \
+            -e KAFKA_INTER_BROKER_LISTENER_NAME=PLAINTEXT -e KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1 \
+            apache/kafka:latest
+          docker run -d --name microcks --network microcks --network-alias microcks -p 8585:8080 -p 9090:9090 \
+            -e ASYNC_MINION_URL=http://microcks-async-minion:8081 microcks/microcks-uber:latest
+          for i in $(seq 1 60); do curl -sf http://localhost:8585/api/health && break; sleep 2; done
+          docker run -d --name microcks-async-minion --network microcks --network-alias microcks-async-minion -p 8081:8081 \
+            -e MICROCKS_HOST_PORT=microcks:8080 -e ASYNC_PROTOCOLS=,KAFKA -e KAFKA_BOOTSTRAP_SERVER=kafka:19092 \
+            microcks/microcks-uber-async-minion:latest
+          for i in $(seq 1 60); do curl -sf http://localhost:8081/q/health/ready && exit 0; sleep 2; done
+          docker logs microcks; docker logs microcks-async-minion; exit 1
+      - name: Generate every example, import it with the Microcks CLI, then replay it or listen to its events
         # Microcks runs without Keycloak here: the CLI still wants a client, any value works.
         run: |
           for example in examples/*/; do
             generated="$RUNNER_TEMP/$(basename "$example")"
             npx tsx src/cli/main.ts generate "$example/features" --out "$generated"
-            contract=$(find "$example" -maxdepth 1 -name '*.yaml' | head -1)
+            contract=$(find "$example" -maxdepth 1 \( -name '*.yaml' -o -name '*.proto' -o -name '*.graphql' \) | head -1)
             files="$contract:true"
             for file in "$generated"/*; do files="$files,$file:false"; done
             microcks import "$files" --microcksURL http://localhost:8585/api \
               --keycloakClientId none --keycloakClientSecret none
-            node scripts/microcks-replay.mjs "$generated" http://localhost:8585
+            node scripts/microcks-replay.mjs "$generated" "$contract" http://localhost:8585
           done

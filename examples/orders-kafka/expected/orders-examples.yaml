@@ -1,0 +1,21 @@
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIExamples
+metadata:
+  name: orders
+  version: 1.0.0
+operations:
+  SUBSCRIBE orders/placed:
+    commande-1:
+      eventMessage:
+        headers:
+          shop: lille-01
+        payload:
+          pastry: Eclair
+          quantity: 2
+    commande-2:
+      eventMessage:
+        headers:
+          shop: paris-02
+        payload:
+          pastry: Millefeuille
+          quantity: 6

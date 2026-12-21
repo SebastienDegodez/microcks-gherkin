@@ -1,0 +1,17 @@
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIExamples
+metadata:
+  name: oven
+  version: 1.0.0
+operations:
+  SEND announceBatch:
+    batch-1:
+      eventMessage:
+        payload:
+          pastry: Croissant
+          count: 24
+    batch-2:
+      eventMessage:
+        payload:
+          pastry: Eclair
+          count: 12
