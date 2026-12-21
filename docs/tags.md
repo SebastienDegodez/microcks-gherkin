@@ -47,12 +47,13 @@ argument as its value: `@status(201)` is `{"status": 201}`,
 | Form | In the template | Gives |
 |---|---|---|
 | Constant | `"currency":"EUR"` | `EUR` in every example |
-| Column | `"size":"<size>"` | the cell, typed by the contract |
+| Column | `"size":"<size>"` | the cell, as text |
 | Composition | `"ref":"CMD-<year>-<number>"` | `CMD-2026-0042` |
 | Translation | `"customerId":"<customer>"` + `@values({"customer":{"Claire":"c-042"}})` | the cell says `Claire`, the API gets `c-042` |
-| Typed without contract | `"quantity":"<qty:int>"` | `3`, not `"3"` |
+| Typed | `"quantity":"<qty:int>"` | `3`, not `"3"` |
 
-Types are `string`, `int`, `number` and `boolean`. One column may feed
+Types are `string`, `int`, `number` and `boolean`; the contract is never
+read, so a cell stays text unless its placeholder is typed. One column may feed
 several fields, in the request and in the response. Columns are named in
 the team's language: `<quantité:int>` is fine.
 
@@ -85,7 +86,7 @@ plain scenario (no Examples) takes the name as is.
 ## Events
 
 An event operation (`@send`, `@receive`, `@subscribe`, `@publish`) takes
-`@message`, never `@request`, `@response` or `@status`; a request-response
+`@message`, never `@request`, `@response`, `@status` or `@media`; a request-response
 operation never takes `@message`. Each row gives one event. Microcks
 publishes every event of an operation in turn, so events get no dispatcher.
 
@@ -149,7 +150,7 @@ The contract is the GraphQL schema, with its Microcks name and version in a
 
 ## Dispatcher
 
-Without `@dispatch`, the dispatcher of an operation is deduced from what
+Without `@dispatch`, the dispatcher of a REST or gRPC operation is deduced from what
 tells its examples apart, in this order: the path parameters
 (`URI_PARTS`), the query parameters (`URI_PARAMS`), the first body value
 that differs in every example (`JSON_BODY`), then a script (`JS`) that
@@ -162,6 +163,12 @@ dispatcher: it never invents one.
 | `URI_PARTS`, `URI_PARAMS` | [catalog-rest](../examples/catalog-rest) |
 | `JSON_BODY` | [pastry-rest](../examples/pastry-rest) |
 | `JS` | [loyalty-rest](../examples/loyalty-rest) |
+
+## Generated files
+
+One `<name>-examples.yaml` (`APIExamples`) per `@api` name, and one
+`<name>-metadata.yaml` (`APIMetadata`) when at least one of its operations
+has a dispatcher. A single example needs none.
 
 ## What a tag cannot hold
 

@@ -40,9 +40,10 @@ A tag reaches an `Examples` block, never a single row.
 `lint` checks tags against that schema.
 
 **The tool never invents.** A value comes from the tags or a table cell. A
-dispatcher is deduced only from what tells the examples apart (path, then
-query, then one body value, then a script that combines headers, query and
-body values); when nothing does, `generate` warns and sets none.
+dispatcher is deduced only from what tells the examples apart (for REST
+and gRPC: path, then query, then one body value, then a script that
+combines headers, query and body values); when nothing does, `generate`
+warns and sets none.
 
 **An event is a message, not an exchange.** `@send`, `@subscribe`… name
 the operation as Microcks does (`SEND announceBatch`, `SUBSCRIBE
@@ -68,8 +69,8 @@ scalar ones (`QUERY_ARGS`), else by one value inside them (`JSON_BODY`).
   wrote), a script dispatcher (Microcks hands a script the whole HTTP body,
   not the variables), `@status` and `@media` (Microcks answers 200 in JSON).
 
-**Each dispatcher and each event protocol has its example.** `examples/` holds one folder per case,
-files only: the contract, the `.feature` files and an `expected/` folder
+**Each dispatcher, event protocol and API kind has its example.**
+`examples/` holds one folder per case, files only: the contract, the `.feature` files and an `expected/` folder
 written by hand. The tests compare `generate` with `expected/`, and the CI
 imports the output into a real Microcks, replays every request and listens
-to every event (WebSocket, Kafka).
+to every event (WebSocket, Kafka), over HTTP, gRPC and GraphQL.

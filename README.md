@@ -10,8 +10,8 @@
 Tag the `.feature` files you already have, and get [Microcks](https://microcks.io)
 `APIExamples` and `APIMetadata` out of them, without writing a line of YAML.
 
-> **Early days.** REST works today: `lint` and `generate`, checked in CI by
-> importing the output into a real Microcks. AsyncAPI events, GraphQL and gRPC too.
+> **Early days.** `lint` and `generate` work for REST, AsyncAPI events,
+> gRPC and GraphQL, checked in CI by importing the output into a real Microcks.
 
 ## You write
 
@@ -87,8 +87,12 @@ microcks import openapi.yaml:true,mocks/pastry-examples.yaml:false,mocks/pastry-
 | Tag | Says |
 |---|---|
 | `@api({…})` | Microcks API name and version |
-| `@get(/path)` `@post(/path)`… `@rpc(Method)` | The operation |
+| `@get(/path)` `@post(/path)`… | The REST operation |
+| `@send(op)` `@subscribe(channel)`… | The AsyncAPI operation |
+| `@rpc(Method)` | The gRPC method |
+| `@query(field)` `@mutation(field)` | The GraphQL operation |
 | `@request({…})` `@response({…})` | Where each column goes |
+| `@message({…})` | The event: headers and payload |
 | `@status(422)` `@media(application/problem+json)` | Response shortcuts |
 | `@values({…})` | Business word → API value |
 | `@example(name)` `@dispatch({…})` `@no-example` | Naming, dispatching, skipping |
